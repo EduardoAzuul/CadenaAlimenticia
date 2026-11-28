@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import distribuido.ConexionTCP;
 import distribuido.Mensaje;
 import distribuido.ProtocoloMigracion;
+import distribuido.Respaldo;
 import distribuido.TipoMensaje;
 import modelo.Especie;
 import modelo.TasasReproduccion;
@@ -28,6 +29,10 @@ public class NodoRegion extends Nodo {
     private volatile int tickActual = 0;
     // Sin vecinas en la configuración = todas las demás regiones activas (las avisa el coordinador).
     private final boolean vecinasAutomaticas;
+    // Si el coordinador se cae, aquí se decide a quién reconectarse (null = no se intenta).
+    private volatile Respaldo respaldo;
+    // Regiones que anunció el coordinador: si una desaparece de la lista, se trata como caída.
+    private final java.util.Set<String> regionesConocidas = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     // Un solo hilo procesa los días en orden; el hilo lector queda libre para la red.
     private final ExecutorService hiloDias = Executors.newSingleThreadExecutor();
@@ -54,6 +59,8 @@ public class NodoRegion extends Nodo {
         this.region.setPuertaMigracion(migracion);
     }
 
+    public void setRespaldo(Respaldo respaldo) { this.respaldo = respaldo; }
+
     @Override
     public void run() {
         ConexionTCP coordinador = conectarAlCoordinador();
@@ -61,16 +68,38 @@ public class NodoRegion extends Nodo {
             detener();
             return;
         }
-        conexiones.put(COORDINADOR, coordinador);
-        enviar(new Mensaje(TipoMensaje.REGISTRO, id, COORDINADOR, 0).con("rol", "REGION"));
-        log("Conectada a " + coordinador + ". Vecinas: "
-                + (vecinasAutomaticas ? "todas las regiones activas" : region.getVecinas()));
-
+        if (respaldo != null) respaldo.regionIniciada();
+        registrarse(coordinador);
         poblar();
         hiloLatidos.scheduleAtFixedRate(this::enviarHeartbeat, 0, HEARTBEAT_MS, TimeUnit.MILLISECONDS);
+        iniciarVigilante();
 
-        escuchar(coordinador);
+        while (true) {
+            escuchar(coordinador);
+            if (!activo || respaldo == null) break; // terminó (FIN / rechazo) o no hay respaldo
+            // Se perdió al coordinador: la región sigue con sus agentes y se conecta al nuevo.
+            Respaldo.Destino nuevo = respaldo.siguiente(new Respaldo.Destino(host, puerto));
+            if (nuevo == null) break;
+            host = nuevo.host();
+            puerto = nuevo.puerto();
+            log("Se perdió al coordinador; me conecto al nuevo en " + host + ":" + puerto);
+            coordinador = conectarAlCoordinador();
+            if (coordinador == null) break;
+            registrarse(coordinador);
+        }
+        if (respaldo != null) respaldo.regionTerminada();
         detener();
+    }
+
+    private void registrarse(ConexionTCP coordinador) {
+        conexiones.put(COORDINADOR, coordinador);
+        ultimoMensaje = System.currentTimeMillis();
+        Mensaje registro = new Mensaje(TipoMensaje.REGISTRO, id, COORDINADOR, tickActual).con("rol", "REGION")
+                .con("equipo", Respaldo.EQUIPO);
+        if (respaldo != null) registro.con("puertoRespaldo", respaldo.getPuertoRespaldo());
+        enviar(registro);
+        log("Conectada a " + coordinador + ". Vecinas: "
+                + (vecinasAutomaticas ? "todas las regiones activas" : region.getVecinas()));
     }
 
     private void poblar() {
@@ -83,7 +112,13 @@ public class NodoRegion extends Nodo {
     @Override
     public void procesarMensaje(Mensaje m) {
         switch (m.getTipo()) {
-            case TICK -> hiloDias.submit(() -> procesarDia(m.getDia()));
+            case TICK -> {
+                if (respaldo != null) respaldo.registrarDia(m.getDia());
+                hiloDias.submit(() -> procesarDia(m.getDia()));
+            }
+            case SUCESION -> {
+                if (respaldo != null) respaldo.registrarSucesion(m);
+            }
             case MIGRATION_REQUEST -> migracion.responderSolicitud(m);
             case MIGRATION_ACK -> migracion.recibirRespuesta(m, true);
             case MIGRATION_NACK -> migracion.recibirRespuesta(m, false);
@@ -96,6 +131,13 @@ public class NodoRegion extends Nodo {
             }
             case REGISTRO -> migracion.regionRecuperada(m.getTexto("region"));
             case REGIONES -> {
+                List<String> activas = m.getListaTextos("regiones");
+                for (String r : regionesConocidas) {
+                    if (!activas.contains(r)) migracion.regionCaida(r); // p. ej. se fue con la otra computadora
+                }
+                for (String r : activas) migracion.regionRecuperada(r);
+                regionesConocidas.clear();
+                regionesConocidas.addAll(activas);
                 if (vecinasAutomaticas) {
                     List<String> otras = new ArrayList<>(m.getListaTextos("regiones"));
                     otras.remove(id);

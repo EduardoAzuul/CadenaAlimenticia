@@ -20,10 +20,18 @@ public class Reloj implements Runnable {
     private final Set<String> tickDone = new HashSet<>();
 
     public Reloj(NodoCoordinador coordinador, int dias, long pausaMs) {
+        this(coordinador, dias, pausaMs, 0);
+    }
+
+    // diaInicial > 0: otra computadora retoma la simulación donde iba.
+    public Reloj(NodoCoordinador coordinador, int dias, long pausaMs, int diaInicial) {
         this.coordinador = coordinador;
         this.dias = dias;
         this.pausaMs = pausaMs;
+        this.diaActual = diaInicial;
     }
+
+    public int getDias() { return dias; }
 
     @Override
     public void run() {

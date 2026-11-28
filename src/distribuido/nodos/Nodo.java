@@ -15,8 +15,12 @@ public abstract class Nodo implements Runnable {
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
 
     protected final String id;
-    protected final String host;
-    protected final int puerto;
+    // Cambian si el coordinador se cae y otra computadora toma el control.
+    protected volatile String host;
+    protected volatile int puerto;
+    // Última vez que llegó algo del coordinador (él manda SUCESION cada segundo).
+    protected volatile long ultimoMensaje = System.currentTimeMillis();
+    public static final long SILENCIO_MAXIMO_MS = 6000;
     protected final Map<String, ConexionTCP> conexiones = new ConcurrentHashMap<>();
     protected volatile boolean activo = true;
 
@@ -65,6 +69,7 @@ public abstract class Nodo implements Runnable {
         try {
             Mensaje m;
             while (activo && (m = conexion.recibir()) != null) {
+                ultimoMensaje = System.currentTimeMillis();
                 try {
                     procesarMensaje(m);
                 } catch (RuntimeException e) {
@@ -74,6 +79,28 @@ public abstract class Nodo implements Runnable {
         } catch (IOException e) {
             // conexión cerrada
         }
+    }
+
+    // Cliente: si el coordinador deja de hablar (la otra computadora se apagó o perdió la red,
+    // y la conexión no se cierra sola), se cierra la conexión para que el nodo busque otro.
+    protected void iniciarVigilante() {
+        Thread t = new Thread(() -> {
+            while (activo) {
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                ConexionTCP c = conexiones.get(COORDINADOR);
+                if (activo && c != null && c.estaAbierta()
+                        && System.currentTimeMillis() - ultimoMensaje > SILENCIO_MAXIMO_MS) {
+                    log("El coordinador no responde desde hace " + SILENCIO_MAXIMO_MS / 1000 + " s");
+                    c.cerrar();
+                }
+            }
+        }, "vigilante-" + id);
+        t.setDaemon(true);
+        t.start();
     }
 
     protected void log(String texto) {

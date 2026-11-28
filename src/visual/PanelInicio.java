@@ -150,7 +150,8 @@ public class PanelInicio extends JFrame {
         c.gridx = 2;
         panel.add(ipCoordinador, c);
         c.gridx = 3;
-        JLabel nota = new JLabel("Los días, la pausa y las tasas los decide el coordinador. Usa nombres de región distintos.");
+        JLabel nota = new JLabel("<html>Los días, la pausa y las tasas los decide el coordinador. Usa nombres de región distintos.<br>"
+                + "Si la computadora coordinadora se apaga, esta toma el control y sigue con sus regiones.</html>");
         nota.setForeground(Color.GRAY);
         panel.add(nota, c);
 

@@ -35,20 +35,27 @@ public class LanzadorLocal {
                                        List<DefinicionRegion> regiones, int regionesRemotas)
             throws InterruptedException {
         int total = regiones.size() + regionesRemotas;
-        hilo("coordinador", new NodoCoordinador(puerto, dias, pausaMs, total, tasas));
+        hilo("coordinador", new NodoCoordinador(puerto, dias, pausaMs, total, tasas, 0, Respaldo.EQUIPO));
         Thread.sleep(300);
         unirse("localhost", puerto, conPanel, regiones);
     }
 
     // Se conecta al coordinador de otra computadora. Los días, la pausa y las tasas los decide él.
+    // Si ese coordinador se cae, esta computadora puede tomar el control (ver Respaldo) usando
+    // el mismo número de puerto.
     public static void unirse(String host, int puerto, boolean conPanel, List<DefinicionRegion> regiones)
             throws InterruptedException {
+        Respaldo respaldo = new Respaldo(new Respaldo.Destino(host, puerto), puerto);
         if (conPanel) {
-            hilo("panel", new NodoPanel(NodoPanel.idUnico(), host, puerto));
+            NodoPanel panel = new NodoPanel(NodoPanel.idUnico(), host, puerto);
+            panel.setRespaldo(respaldo);
+            hilo("panel", panel);
             Thread.sleep(300);
         }
         for (DefinicionRegion r : regiones) {
-            hilo(r.nombre(), new NodoRegion(r.nombre(), host, puerto, r.vecinas(), r.config()));
+            NodoRegion region = new NodoRegion(r.nombre(), host, puerto, r.vecinas(), r.config());
+            region.setRespaldo(respaldo);
+            hilo(r.nombre(), region);
         }
     }
 

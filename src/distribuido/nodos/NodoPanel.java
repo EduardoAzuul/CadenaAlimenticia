@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import distribuido.ConexionTCP;
 import distribuido.Mensaje;
+import distribuido.Respaldo;
 import distribuido.TipoMensaje;
 import modelo.Especie;
 import visual.HistorialSimulacion;
@@ -22,18 +23,34 @@ public class NodoPanel extends Nodo {
     private final HistorialSimulacion historial = new HistorialSimulacion();
     private final VentanaTotales totales = new VentanaTotales(); // general: todas las regiones
 
+    private volatile Respaldo respaldo;
+
     public NodoPanel(String id, String host, int puerto) {
         super(id, host, puerto);
     }
+
+    public void setRespaldo(Respaldo respaldo) { this.respaldo = respaldo; }
 
     @Override
     public void run() {
         ConexionTCP coordinador = conectarAlCoordinador();
         if (coordinador == null) return;
-        conexiones.put(COORDINADOR, coordinador);
-        coordinador.enviar(new Mensaje(TipoMensaje.REGISTRO, id, COORDINADOR, 0).con("rol", "PANEL"));
-        log("Conectado al coordinador");
-        escuchar(coordinador);
+        iniciarVigilante();
+        while (true) {
+            conexiones.put(COORDINADOR, coordinador);
+            ultimoMensaje = System.currentTimeMillis();
+            coordinador.enviar(new Mensaje(TipoMensaje.REGISTRO, id, COORDINADOR, 0).con("rol", "PANEL"));
+            log("Conectado al coordinador en " + coordinador);
+            escuchar(coordinador);
+            if (!activo || respaldo == null) break;
+            // Se perdió al coordinador: las ventanas se quedan y se siguen llenando con el nuevo.
+            Respaldo.Destino nuevo = respaldo.siguiente(new Respaldo.Destino(host, puerto));
+            if (nuevo == null) break;
+            host = nuevo.host();
+            puerto = nuevo.puerto();
+            coordinador = conectarAlCoordinador();
+            if (coordinador == null) break;
+        }
         log("Desconectado");
     }
 
@@ -41,6 +58,19 @@ public class NodoPanel extends Nodo {
     public void procesarMensaje(Mensaje m) {
         switch (m.getTipo()) {
             case STATS -> actualizarVista(m);
+            case SUCESION -> {
+                if (respaldo != null) respaldo.registrarSucesion(m);
+            }
+            case REGIONES -> {
+                // Las regiones que ya no están (p. ej. se apagó su computadora) se marcan caídas.
+                List<String> activas = m.getListaTextos("regiones");
+                for (Map.Entry<String, VentanaRegion> e : ventanas.entrySet()) {
+                    if (!activas.contains(e.getKey())) {
+                        e.getValue().marcarCaida();
+                        totales.marcarCaida(e.getKey());
+                    }
+                }
+            }
             case RECHAZADO -> {
                 log("El coordinador rechazó el panel: " + m.getTexto("motivo"));
                 activo = false;

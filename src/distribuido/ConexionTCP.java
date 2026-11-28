@@ -73,6 +73,9 @@ public class ConexionTCP {
         }
     }
 
+    // IP de la otra punta (en el servidor: de quién se conectó).
+    public String getHost() { return host; }
+
     public boolean estaAbierta() {
         return socket != null && !socket.isClosed();
     }

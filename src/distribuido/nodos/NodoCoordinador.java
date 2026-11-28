@@ -33,23 +33,38 @@ public class NodoCoordinador extends Nodo {
     private final Set<String> regionesCaidas = ConcurrentHashMap.newKeySet();
     private final Set<String> paneles = ConcurrentHashMap.newKeySet();
     private ServerSocket servidor;
+    // Sucesión: computadoras que pueden tomar el control si este coordinador se cae, en el orden
+    // en que se unieron (equipo -> host:puerto). No incluye a la computadora de este coordinador.
+    public static final long SUCESION_MS = 1000;
+    private final String equipoPropio;
+    private final Map<String, Map<String, Object>> candidatos = new java.util.LinkedHashMap<>();
+    private final Map<String, String> equipoDeNodo = new ConcurrentHashMap<>();
 
     public NodoCoordinador(int puerto, int dias, long pausaMs, int minRegiones) {
         this(puerto, dias, pausaMs, minRegiones, TasasReproduccion.porDefecto());
     }
 
     public NodoCoordinador(int puerto, int dias, long pausaMs, int minRegiones, TasasReproduccion tasas) {
+        this(puerto, dias, pausaMs, minRegiones, tasas, 0, null);
+    }
+
+    // diaInicial > 0 cuando otra computadora retoma la simulación (ver Respaldo).
+    public NodoCoordinador(int puerto, int dias, long pausaMs, int minRegiones, TasasReproduccion tasas,
+                           int diaInicial, String equipoPropio) {
         super(COORDINADOR, "0.0.0.0", puerto);
         this.tasasReproduccion = tasas;
         this.minRegiones = minRegiones;
+        this.equipoPropio = equipoPropio;
         this.monitor = new Monitor(this);
-        this.reloj = new Reloj(this, dias, pausaMs);
+        this.reloj = new Reloj(this, dias, pausaMs, diaInicial);
     }
 
     @Override
     public void run() {
         try {
-            servidor = new ServerSocket(puerto);
+            servidor = new ServerSocket();
+            servidor.setReuseAddress(true); // por si el coordinador anterior usaba este puerto
+            servidor.bind(new java.net.InetSocketAddress(puerto));
         } catch (IOException e) {
             log("No pude abrir el puerto " + puerto + ": " + e.getMessage());
             return;
@@ -57,6 +72,7 @@ public class NodoCoordinador extends Nodo {
         log("Escuchando en el puerto " + puerto + ", esperando " + minRegiones + " regiones...");
         log("Desde otra computadora conéctate a: " + String.join(", ", Red.direccionesLocales()) + " puerto " + puerto);
         iniciarHilo("vigia-heartbeats", this::revisarHeartbeats);
+        iniciarHilo("sucesion", this::difundirSucesion);
         iniciarHilo("reloj", reloj);
 
         while (activo) {
@@ -90,6 +106,7 @@ public class NodoCoordinador extends Nodo {
                 conexion.cerrar();
                 return;
             }
+            anotarCandidato(idNodo, esRegion, registro, conexion);
             if (esRegion) registrarRegion(idNodo);
             else registrarPanel(idNodo);
         } catch (IOException e) {
@@ -103,6 +120,56 @@ public class NodoCoordinador extends Nodo {
         if (conexiones.remove(idNodo, conexion)) {
             if (esRegion) marcarRegionCaida(idNodo, "se desconectó");
             else paneles.remove(idNodo);
+        }
+        olvidarCandidato(idNodo);
+    }
+
+    // ---- Sucesión ----
+
+    // Solo las regiones hacen candidata a su computadora (un panel solo no tiene qué simular).
+    private void anotarCandidato(String idNodo, boolean esRegion, Mensaje registro, ConexionTCP conexion) {
+        String equipo = registro.getTexto("equipo");
+        if (!esRegion || equipo == null || equipo.equals(equipoPropio)) return;
+        equipoDeNodo.put(idNodo, equipo);
+        synchronized (candidatos) {
+            candidatos.computeIfAbsent(equipo, e -> {
+                Map<String, Object> c = new java.util.LinkedHashMap<>();
+                c.put("equipo", e);
+                c.put("host", conexion.getHost());
+                c.put("puerto", registro.getEntero("puertoRespaldo") > 0 ? registro.getEntero("puertoRespaldo") : puerto);
+                return c;
+            });
+        }
+    }
+
+    // Si ya no le queda ninguna región conectada, esa computadora deja de ser candidata.
+    private void olvidarCandidato(String idNodo) {
+        String equipo = equipoDeNodo.remove(idNodo);
+        if (equipo != null && !equipoDeNodo.containsValue(equipo)) {
+            synchronized (candidatos) {
+                candidatos.remove(equipo);
+            }
+        }
+    }
+
+    // Cada segundo: lo necesario para que otra computadora continúe (también sirve de latido).
+    private void difundirSucesion() {
+        while (activo) {
+            List<Object> lista;
+            synchronized (candidatos) {
+                lista = new ArrayList<>(candidatos.values());
+            }
+            difundir(new Mensaje(TipoMensaje.SUCESION, COORDINADOR, null, reloj.getDiaActual())
+                    .con("dia", reloj.getDiaActual())
+                    .con("dias", reloj.getDias())
+                    .con("pausaMs", reloj.getPausaMs())
+                    .con("tasasReproduccion", tasasReproduccion.aMapa())
+                    .con("candidatos", lista));
+            try {
+                Thread.sleep(SUCESION_MS);
+            } catch (InterruptedException e) {
+                return;
+            }
         }
     }
 
@@ -182,6 +249,7 @@ public class NodoCoordinador extends Nodo {
         log("Región CAÍDA: " + idRegion + " (" + motivo + ")");
         ConexionTCP conexion = conexiones.remove(idRegion);
         if (conexion != null) conexion.cerrar();
+        olvidarCandidato(idRegion);
         monitor.olvidarRegion(idRegion);
         difundir(new Mensaje(TipoMensaje.REGION_CAIDA, COORDINADOR, null, reloj.getDiaActual())
                 .con("region", idRegion));
