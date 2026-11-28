@@ -2,6 +2,8 @@ package agentes;
 
 import java.util.concurrent.ThreadLocalRandom;
 import modelo.Actividad;
+import modelo.Especie;
+import modelo.EventoVisual;
 import region.Region;
 
 // Consumidor del búfer de presas disponibles (los herbívoros son los productores).
@@ -91,6 +93,8 @@ public class Depredador extends Animal {
             diasDescanso = DIAS_DESCANSO;
 
             region.getBitacora().registrar(region.getDia(), this + " cazó a " + presa);
+            region.registrarEvento(new EventoVisual(EventoVisual.Tipo.CAZO, Especie.DEPREDADOR, id,
+                    Especie.HERBIVORO, presa.getId(), ENERGIA_POR_PRESA));
 
             return;
         }

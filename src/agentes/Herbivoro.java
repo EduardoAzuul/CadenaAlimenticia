@@ -4,6 +4,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import modelo.Actividad;
 import modelo.CausaMuerte;
 import modelo.Especie;
+import modelo.EventoVisual;
 import region.Region;
 
 public class Herbivoro extends Animal {
@@ -88,6 +89,8 @@ public class Herbivoro extends Animal {
                 energia += comido * ENERGIA_POR_BIOMASA;
                 actividad = Actividad.COME;
                 region.getBitacora().registrar(region.getDia(), this + " se comió " + planta);
+                region.registrarEvento(new EventoVisual(EventoVisual.Tipo.COMIO_PLANTA, Especie.HERBIVORO, id,
+                        Especie.PLANTA, planta.getId(), comido * ENERGIA_POR_BIOMASA));
                 return;
             }
             if (planta.estaVivo()) {

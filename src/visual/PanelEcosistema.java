@@ -1,13 +1,16 @@
 package visual;
 
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Rectangle;
 import java.awt.Graphics;
-import java.awt.BasicStroke;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,44 +25,88 @@ import java.util.SplittableRandom;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import modelo.Actividad;
+import modelo.CausaMuerte;
 import modelo.Especie;
+import modelo.EventoVisual;
+import modelo.VistaAgente;
 import modelo.VistaAnimal;
+import modelo.VistaCadaver;
 
 // Dibuja un ícono por individuo con la imagen de su especie y, en los animales, de lo que
-// hizo hoy (nace, come/caza, descansa, duerme, se reproduce). Sin la carpeta Assets dibuja
-// bolitas de colores. No hay coordenadas reales: cada individuo se coloca en un lugar al
-// azar (pero estable entre repintados). Cada animal tiene su lugar fijo según su id; cuando se
-// reproduce camina a su nido, se queda un momento con su pareja y regresa a su lugar.
+// hizo hoy. No hay coordenadas reales: cada individuo tiene un lugar fijo según su id
+// (casaNormal). Cuando va a comer, cazar o descomponer se queda junto a su comida (un poco antes,
+// para que se vea el cadáver), y el panel recuerda dónde quedó cada uno, aunque ya haya muerto.
+//
+// Cada día se anima en dos mitades (duran lo que la pausa entre días del panel inicial):
+//   1a mitad: comida. La vaca camina a la planta que se come, el lobo corre a la vaca que caza,
+//             el descomponedor va al cadáver, y ahí se quedan; los que migran salen por el borde y los que llegan entran.
+//   2a mitad: nidos. Las parejas caminan a su nido, nace la cría y sale caminando a su lugar.
+// Mientras van hacia su objetivo se ve una línea punteada; al llegar salen partículas (+energía,
+// hojitas, corazón, nutriente que vuela a la barra). Los cadáveres se dibujan donde vivía el
+// individuo: cruz roja = cazado, gris = hambre/vejez, planta café = se secó; se desvanecen con los días.
 public class PanelEcosistema extends JPanel {
     private static final int DIAMETRO = 12;
     private static final int LADO_LEYENDA = 16;
     private static final int ALTO_FILA_LEYENDA = 22;
     private static final int ALTO_BARRA = 22;
-    // Orden de dibujo: plantas al fondo, depredadores encima.
-    private static final Especie[] ORDEN = {
-        Especie.PLANTA, Especie.DESCOMPONEDOR, Especie.HERBIVORO, Especie.DEPREDADOR
-    };
+    private static final int LADO_NIDO = 34;
+    private static final Especie[] ESPECIES_CON_NIDO = { Especie.HERBIVORO, Especie.DEPREDADOR };
+    private static final Especie[] ANIMALES = { Especie.HERBIVORO, Especie.DEPREDADOR };
 
+    // Duración de la animación de un día: esta fracción de la pausa entre días, con un tope.
+    // Si la pausa es muy corta no se anima (se ve directo cómo quedó el día).
+    private static final double FRACCION_DE_PAUSA = 0.9;
+    private static final long DURACION_MAXIMA_MS = 4000;
+    private static final long DURACION_MINIMA_MS = 120;
+    // Hasta qué punto del viaje (0..1) se llega al objetivo y cuándo se empieza a regresar.
+    private static final double LLEGA = 0.4;
+    private static final double LLEGA_LOBO = 0.3; // el lobo corre más rápido
+    private static final double REGRESA = 0.6;
+
+    private static final Color ROJO_CAZADO = new Color(200, 30, 30);
+    private static final Color CAFE_SECO = new Color(150, 100, 50);
+    private static final Color ROSA = new Color(230, 70, 130);
+
+    // ---- Datos del último día ----
     private final Map<Especie, Integer> poblaciones = new EnumMap<>(Especie.class);
     private final long semilla;
     private int biomasa = 0;
     private int biomasaMax = 0; // 0 = todavía no se sabe
     private int nutrientes = 0;
     private int nutrientesMax = 0;
-    private int cadaveres = 0;
-    private List<VistaAnimal> animales = List.of();
-    private boolean hayAnimales = false; // false = solo se conocen los conteos (se dibujan por número)
-
-    // Viaje al nido: ida, un rato en el nido con la pareja, y regreso (ms).
-    private static final int MS_IDA = 700;
-    private static final int MS_EN_NIDO = 500;
-    private static final int MS_REGRESO = 700;
-    private record Viaje(Especie especie, int nido, int lado, long inicio) {}  // lado: -1/0/+1 en el nido
-    private final Map<Integer, Viaje> viajes = new HashMap<>();
-    private final Timer animacion = new Timer(30, e -> repaint());
+    private int cadaveresContados = 0;
     private Map<Especie, List<Integer>> criasPorNido = new EnumMap<>(Especie.class);
-    private static final int LADO_NIDO = 34;
-    private static final Especie[] ESPECIES_CON_NIDO = { Especie.HERBIVORO, Especie.DEPREDADOR };
+    private List<VistaAnimal> animales = List.of();
+    private boolean hayAnimales = false;       // false = solo conteos (se dibujan por número)
+    private List<VistaAgente> agentes = null;  // null = plantas/descomponedores por conteo
+    private List<VistaCadaver> cadaveres = null;
+    private List<EventoVisual> eventos = List.of();
+
+    // ---- Índices de los eventos de hoy (clave = "ESPECIE#id") ----
+    private final Map<String, EventoVisual> comidaPorActor = new HashMap<>();   // COMIO_PLANTA, CAZO, DESCOMPUSO
+    private final Map<String, EventoVisual> nacimientos = new HashMap<>();
+    private final Set<String> llegadas = new HashSet<>();
+    private final Map<String, Integer> ladoEnNido = new HashMap<>();             // -1/0/+1 junto a la pareja
+    private final Set<String> aparecenHoy = new HashSet<>();                    // nuevos sin nacer en nido (brotes, etc.)
+    private Set<String> vivosAyer = null;                                       // null = primer día
+    // Día (contador del panel) en que se vio cada cadáver por primera vez, para desvanecerlo.
+    private Map<String, Integer> diaCadaver = new HashMap<>();
+    private Map<String, Integer> diaCadaverAyer = new HashMap<>();
+    private int contadorDias = 0;
+
+    // Dónde está cada individuo (centro, normalizado 0..1 dentro del área de dibujo, para que no
+    // se descuadre al cambiar el tamaño de la ventana). Al nacer está en su lugar fijo; cuando va a
+    // comer, cazar o descomponer se queda junto a su comida. posAyer = al empezar el día que se
+    // anima, posHoy = al terminarlo. Los muertos se guardan mientras quede su cadáver.
+    private Map<String, double[]> posAyer = new HashMap<>();
+    private Map<String, double[]> posHoy = new HashMap<>();
+    private int ultimoAltoEncabezado = 90; // del último repintado (para calcular posiciones fuera de paint)
+
+    // ---- Animación ----
+    private long inicioDia = 0;
+    private long duracionDia = 0; // 0 = sin animar
+    private final Timer animacion = new Timer(30, e -> repaint());
+    private final Map<Integer, BufferedImage> iconosSecos = new HashMap<>();
 
     public PanelEcosistema(long semilla) {
         this.semilla = semilla;
@@ -91,68 +138,273 @@ public class PanelEcosistema extends JPanel {
         repaint();
     }
 
-    // Lo llama Swing al final de cada día. Los que se reprodujeron hoy empiezan su viaje al nido.
-    public void setAnimales(List<VistaAnimal> nuevos) {
-        animales = List.copyOf(nuevos);
-        hayAnimales = true;
-        long ahora = System.currentTimeMillis();
+    public void setCadaveres(int cadaveres) {
+        this.cadaveresContados = cadaveres;
+        repaint();
+    }
 
-        Set<Integer> vivos = new HashSet<>();
-        Map<String, List<VistaAnimal>> parejas = new HashMap<>();
-        for (VistaAnimal a : animales) {
-            vivos.add(a.id());
-            if (a.nido() >= 0 && !viajes.containsKey(a.id())) {
-                parejas.computeIfAbsent(a.especie() + "#" + a.nido(), k -> new ArrayList<>()).add(a);
-            }
-        }
-        viajes.keySet().retainAll(vivos); // los que murieron a medio viaje ya no se dibujan
-        // Dos en el mismo nido: uno a la izquierda y otro a la derecha, para que se vean los dos.
-        for (List<VistaAnimal> pareja : parejas.values()) {
-            pareja.sort(Comparator.comparingInt(VistaAnimal::id));
-            for (int i = 0; i < pareja.size(); i++) {
-                int lado = pareja.size() == 1 ? 0 : (i % 2 == 0 ? -1 : 1);
-                VistaAnimal a = pareja.get(i);
-                viajes.put(a.id(), new Viaje(a.especie(), a.nido(), lado, ahora));
-            }
-        }
-        if (!viajes.isEmpty() && !animacion.isRunning()) {
+    // Versión vieja (solo animales): se anima como si la pausa fuera de 700 ms.
+    public void setAnimales(List<VistaAnimal> nuevos) {
+        setDia(nuevos, agentes, cadaveres, List.of(), 700);
+    }
+
+    // Lo llama Swing al final de cada día con todo lo que pasó. Arranca la animación del día;
+    // si la del día anterior no había terminado, se salta a su final.
+    public void setDia(List<VistaAnimal> nuevosAnimales, List<VistaAgente> nuevosAgentes,
+                       List<VistaCadaver> nuevosCadaveres, List<EventoVisual> nuevosEventos, long pausaMs) {
+        animales = List.copyOf(nuevosAnimales);
+        hayAnimales = true;
+        agentes = nuevosAgentes == null ? null : List.copyOf(nuevosAgentes);
+        cadaveres = nuevosCadaveres == null ? null : List.copyOf(nuevosCadaveres);
+        eventos = nuevosEventos == null ? List.of() : List.copyOf(nuevosEventos);
+        contadorDias++;
+
+        indexarEventos();
+        emparejarEnNidos();
+        marcarNuevos();
+        envejecerCadaveres();
+        moverAComer();
+
+        long duracion = Math.min(DURACION_MAXIMA_MS, Math.round(pausaMs * FRACCION_DE_PAUSA));
+        duracionDia = duracion < DURACION_MINIMA_MS ? 0 : duracion;
+        inicioDia = System.currentTimeMillis();
+        if (duracionDia > 0 && !animacion.isRunning()) {
             animacion.start();
         }
         repaint();
     }
 
-    public void setCadaveres(int cadaveres) {
-        this.cadaveres = cadaveres;
-        repaint();
+    private static String clave(Especie especie, int id) {
+        return especie.name() + "#" + id;
     }
+
+    private void indexarEventos() {
+        comidaPorActor.clear();
+        nacimientos.clear();
+        llegadas.clear();
+        for (EventoVisual e : eventos) {
+            String k = clave(e.actor(), e.actorId());
+            switch (e.tipo()) {
+                case COMIO_PLANTA, CAZO, DESCOMPUSO -> comidaPorActor.put(k, e);
+                case NACIO -> nacimientos.put(k, e);
+                case LLEGO -> llegadas.add(k);
+                case MIGRO -> { }
+            }
+        }
+    }
+
+    // Dos en el mismo nido: uno a la izquierda y otro a la derecha, para que se vean los dos.
+    private void emparejarEnNidos() {
+        ladoEnNido.clear();
+        Map<String, List<VistaAnimal>> parejas = new HashMap<>();
+        for (VistaAnimal a : animales) {
+            if (a.nido() >= 0) {
+                parejas.computeIfAbsent(a.especie() + "#" + a.nido(), k -> new ArrayList<>()).add(a);
+            }
+        }
+        for (List<VistaAnimal> pareja : parejas.values()) {
+            pareja.sort(Comparator.comparingInt(VistaAnimal::id));
+            for (int i = 0; i < pareja.size(); i++) {
+                int lado = pareja.size() == 1 ? 0 : (i % 2 == 0 ? -1 : 1);
+                ladoEnNido.put(clave(pareja.get(i).especie(), pareja.get(i).id()), lado);
+            }
+        }
+    }
+
+    // Los que hoy aparecen sin haber nacido en un nido ni llegado migrando (semillas, brotes,
+    // crías de descomponedor) crecen poco a poco en su lugar.
+    private void marcarNuevos() {
+        Set<String> vivos = new HashSet<>();
+        for (VistaAnimal a : animales) vivos.add(clave(a.especie(), a.id()));
+        if (agentes != null) for (VistaAgente a : agentes) vivos.add(clave(a.especie(), a.id()));
+        aparecenHoy.clear();
+        if (vivosAyer != null) {
+            for (String k : vivos) {
+                if (!vivosAyer.contains(k) && !nacimientos.containsKey(k) && !llegadas.contains(k)) {
+                    aparecenHoy.add(k);
+                }
+            }
+        }
+        vivosAyer = vivos;
+    }
+
+    private void envejecerCadaveres() {
+        diaCadaverAyer = diaCadaver;
+        diaCadaver = new HashMap<>();
+        if (cadaveres == null) return;
+        for (VistaCadaver c : cadaveres) {
+            String k = clave(c.especie(), c.id());
+            diaCadaver.put(k, diaCadaverAyer.getOrDefault(k, contadorDias));
+        }
+    }
+
+    // El que comió, cazó o descompuso hoy se queda junto a su comida: se detiene un poco antes de
+    // llegar (del lado de donde venía) para que se siga viendo el cadáver o la planta.
+    private void moverAComer() {
+        posAyer = posHoy;
+        posHoy = new HashMap<>(posAyer);
+        int alto = ultimoAltoEncabezado;
+        Set<String> conservar = new HashSet<>(vivosAyer == null ? Set.of() : vivosAyer);
+        if (cadaveres != null) for (VistaCadaver c : cadaveres) conservar.add(clave(c.especie(), c.id()));
+
+        for (EventoVisual e : eventos) {
+            conservar.add(clave(e.actor(), e.actorId()));
+            if (e.objetivo() != null) conservar.add(clave(e.objetivo(), e.objetivoId()));
+            if (e.tipo() == EventoVisual.Tipo.MIGRO) continue;
+            if (e.tipo() == EventoVisual.Tipo.NACIO || e.tipo() == EventoVisual.Tipo.LLEGO) {
+                posHoy.remove(clave(e.actor(), e.actorId())); // queda en su lugar fijo
+                continue;
+            }
+            if (e.objetivo() == null) continue;
+            double[] desde = centroInicio(e.actor(), e.actorId(), alto);
+            double[] comida = centroInicio(e.objetivo(), e.objetivoId(), alto);
+            posHoy.put(clave(e.actor(), e.actorId()),
+                    aNormal(e.actor(), junto(desde, comida, e.actor(), e.objetivo()), alto));
+        }
+        // Si a una vaca la cazaron, su cadáver queda donde el lobo la alcanzó (aunque antes hubiera comido).
+        for (EventoVisual e : eventos) {
+            if (e.tipo() != EventoVisual.Tipo.CAZO) continue;
+            String presa = clave(e.objetivo(), e.objetivoId());
+            if (posAyer.containsKey(presa)) posHoy.put(presa, posAyer.get(presa));
+            else posHoy.remove(presa);
+        }
+        posHoy.keySet().retainAll(conservar);
+    }
+
+    // Punto donde se detiene: a un lado de la comida, en la dirección de donde venía.
+    private static double[] junto(double[] desde, double[] comida, Especie actor, Especie objetivo) {
+        double dx = desde[0] - comida[0], dy = desde[1] - comida[1];
+        double largo = Math.hypot(dx, dy);
+        if (largo < 1) { dx = -1; dy = 0; largo = 1; }
+        double distancia = ladoIcono(actor) * 0.5 + ladoIcono(objetivo) * 0.35 + 4;
+        return new double[] { comida[0] + dx / largo * distancia, comida[1] + dy / largo * distancia };
+    }
+
+    // ================= Posiciones =================
+
+    private double anchoUtil(Especie especie) {
+        return Math.max(1, (getWidth() > 0 ? getWidth() : getPreferredSize().width) - ladoIcono(especie));
+    }
+
+    private double altoUtil(Especie especie, int altoEncabezado) {
+        int alto = getHeight() > 0 ? getHeight() : getPreferredSize().height;
+        return Math.max(1, alto - altoEncabezado - ladoIcono(especie));
+    }
+
+    // Lugar fijo de cada individuo, normalizado: depende solo de su id (y de la región).
+    private double[] casaNormal(Especie especie, int id) {
+        // SplittableRandom mezcla la semilla: con Random, ids seguidos quedaban casi en la misma x.
+        SplittableRandom rnd = new SplittableRandom(semilla * 31 + especie.ordinal() * 1_000_003L + id);
+        return new double[] { rnd.nextDouble(), rnd.nextDouble() };
+    }
+
+    private double[] aPixel(Especie especie, double[] n, int altoEncabezado) {
+        double mitad = ladoIcono(especie) / 2.0;
+        return new double[] { n[0] * anchoUtil(especie) + mitad,
+                altoEncabezado + n[1] * altoUtil(especie, altoEncabezado) + mitad };
+    }
+
+    private double[] aNormal(Especie especie, double[] p, int altoEncabezado) {
+        double mitad = ladoIcono(especie) / 2.0;
+        double u = (p[0] - mitad) / anchoUtil(especie);
+        double v = (p[1] - mitad - altoEncabezado) / altoUtil(especie, altoEncabezado);
+        return new double[] { Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v)) };
+    }
+
+    // Centro al empezar el día que se anima.
+    private double[] centroInicio(Especie especie, int id, int altoEncabezado) {
+        double[] n = posAyer.get(clave(especie, id));
+        return aPixel(especie, n != null ? n : casaNormal(especie, id), altoEncabezado);
+    }
+
+    // Centro al terminar el día (donde se queda; los que no se mueven, igual que al inicio).
+    private double[] centro(Especie especie, int id, int altoEncabezado) {
+        double[] n = posHoy.get(clave(especie, id));
+        return aPixel(especie, n != null ? n : casaNormal(especie, id), altoEncabezado);
+    }
+
+    // ================= Tiempo =================
+
+    // Avance del día: 0 = recién llegó, 1 = terminó la animación.
+    private double avanceDia() {
+        if (duracionDia <= 0) return 1;
+        return Math.min(1, (double) (System.currentTimeMillis() - inicioDia) / duracionDia);
+    }
+
+    private static double tramo(double t, double desde, double hasta) {
+        if (t <= desde) return 0;
+        if (t >= hasta) return 1;
+        return (t - desde) / (hasta - desde);
+    }
+
+    // Ida, un rato en el objetivo, y regreso. 0 = en su lugar, 1 = en el objetivo.
+    private static double idaYVuelta(double f, double llega, double regresa) {
+        if (f < llega) return suave(f / llega);
+        if (f < regresa) return 1;
+        return 1 - suave((f - regresa) / (1 - regresa));
+    }
+
+    // Arranca y frena despacio (en vez de moverse a velocidad constante).
+    private static double suave(double t) {
+        t = Math.max(0, Math.min(1, t));
+        return t * t * (3 - 2 * t);
+    }
+
+    private static double[] mezclar(double[] a, double[] b, double p) {
+        return new double[] { a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p };
+    }
+
+    // ================= Dibujo =================
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        // Encabezado: leyenda (una o más filas, según el ancho) + barra de biomasa + barra de nutrientes.
         int altoLeyenda = dibujarLeyenda(g2, false);
         int altoEncabezado = altoLeyenda + 2 * ALTO_BARRA;
-        int ancho = Math.max(1, getWidth() - DIAMETRO);
-        int alto = Math.max(1, getHeight() - altoEncabezado - DIAMETRO);
+        ultimoAltoEncabezado = altoEncabezado;
+        double t = avanceDia();
+        double f1 = tramo(t, 0, 0.5);   // comida, migraciones
+        double f2 = tramo(t, 0.5, 1);   // nidos
 
         Map<Especie, List<Rectangle>> nidos = rectangulosNidos(altoEncabezado);
         dibujarNidos(g2, nidos);
-        dibujarCadaveres(g2, ancho, alto, altoEncabezado);
-        for (Especie especie : ORDEN) {
-            if (hayAnimales && (especie == Especie.HERBIVORO || especie == Especie.DEPREDADOR)) {
-                continue; // los animales van aparte, cada uno en su lugar
-            }
-            dibujarPorConteo(g2, especie, altoEncabezado);
+
+        if (cadaveres != null) {
+            dibujarCadaveres(g2, altoEncabezado, f1);
+        } else {
+            dibujarCadaveresPorConteo(g2, altoEncabezado);
         }
+
+        if (agentes != null) {
+            dibujarPlantas(g2, altoEncabezado, t, f1);
+            dibujarDescomponedores(g2, altoEncabezado, t, f1);
+        } else {
+            dibujarPorConteo(g2, Especie.PLANTA, altoEncabezado);
+            dibujarPorConteo(g2, Especie.DESCOMPONEDOR, altoEncabezado);
+        }
+
         if (hayAnimales) {
-            dibujarAnimales(g2, altoEncabezado, nidos);
+            dibujarPresas(g2, altoEncabezado, f1);
+            dibujarAnimales(g2, altoEncabezado, nidos, t, f1, f2);
+            dibujarMigrantes(g2, altoEncabezado, f1);
+        } else {
+            dibujarPorConteo(g2, Especie.HERBIVORO, altoEncabezado);
+            dibujarPorConteo(g2, Especie.DEPREDADOR, altoEncabezado);
         }
+
+        dibujarParticulas(g2, altoEncabezado, altoLeyenda, nidos, f1, f2);
+
         dibujarLeyenda(g2, true);
         dibujarBarra(g2, altoLeyenda, "Biomasa", biomasa, biomasaMax, ColoresEspecie.BIOMASA);
         dibujarBarra(g2, altoLeyenda + ALTO_BARRA, "Nutrientes", nutrientes, nutrientesMax, ColoresEspecie.NUTRIENTES);
+
+        if (t >= 1 && animacion.isRunning()) {
+            animacion.stop();
+        }
     }
 
     // Animales más grandes que plantas y descomponedores.
@@ -165,7 +417,287 @@ public class PanelEcosistema extends JPanel {
         };
     }
 
-    // Plantas y descomponedores (y animales si solo se tienen conteos): N íconos al azar.
+    // ---- Cadáveres ----
+
+    private void dibujarCadaveres(Graphics2D g2, int altoEncabezado, double f1) {
+        for (VistaCadaver c : cadaveres) {
+            int edad = contadorDias - diaCadaver.getOrDefault(clave(c.especie(), c.id()), contadorDias);
+            float alfa = (float) Math.max(0.35, 1 - 0.12 * edad);
+            dibujarCadaver(g2, c.especie(), c.id(), c.causa(), altoEncabezado, alfa);
+        }
+        // Los que un descomponedor se comió hoy: se desvanecen cuando llega.
+        for (EventoVisual e : eventos) {
+            if (e.tipo() != EventoVisual.Tipo.DESCOMPUSO || e.objetivo() == null) continue;
+            String k = clave(e.objetivo(), e.objetivoId());
+            int edad = contadorDias - 1 - diaCadaverAyer.getOrDefault(k, contadorDias - 1);
+            double base = Math.max(0.35, 1 - 0.12 * edad);
+            float alfa = (float) (base * (1 - tramo(f1, LLEGA, REGRESA)));
+            if (alfa > 0.01f) {
+                dibujarCadaver(g2, e.objetivo(), e.objetivoId(), causaDe(e.dato()), altoEncabezado, alfa);
+            }
+        }
+        // Los que un lobo cazó hoy: el cadáver todavía no existe en la región (se deja al día
+        // siguiente), pero se dibuja la cruz roja en cuanto el lobo llega.
+        for (EventoVisual e : eventos) {
+            if (e.tipo() == EventoVisual.Tipo.CAZO && f1 >= LLEGA_LOBO) {
+                float alfa = (float) tramo(f1, LLEGA_LOBO, LLEGA_LOBO + 0.1);
+                dibujarCadaver(g2, e.objetivo(), e.objetivoId(), CausaMuerte.CAZADO, altoEncabezado, alfa);
+            }
+        }
+    }
+
+    private static CausaMuerte causaDe(int ordinal) {
+        CausaMuerte[] causas = CausaMuerte.values();
+        return ordinal >= 0 && ordinal < causas.length ? causas[ordinal] : CausaMuerte.OTRA;
+    }
+
+    // Planta seca: el pasto en café. Animal: cruz roja si lo cazaron, gris si no.
+    private void dibujarCadaver(Graphics2D g2, Especie especie, int id, CausaMuerte causa,
+                                int altoEncabezado, float alfa) {
+        double[] c = centro(especie, id, altoEncabezado);
+        Composite original = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alfa))));
+        if (especie == Especie.PLANTA) {
+            int lado = ladoIcono(especie);
+            BufferedImage seco = iconoSeco(lado);
+            if (seco != null) {
+                g2.drawImage(seco, (int) (c[0] - lado / 2.0), (int) (c[1] - lado / 2.0), null);
+            } else {
+                g2.setColor(CAFE_SECO);
+                g2.fillOval((int) c[0] - DIAMETRO / 2, (int) c[1] - DIAMETRO / 2, DIAMETRO, DIAMETRO);
+            }
+        } else {
+            boolean cazado = causa == CausaMuerte.CAZADO;
+            int t = especie == Especie.DESCOMPONEDOR ? DIAMETRO - 4 : (cazado ? DIAMETRO + 4 : DIAMETRO);
+            dibujarCruz(g2, (int) c[0] - t / 2, (int) c[1] - t / 2, t,
+                    cazado ? ROJO_CAZADO : ColoresEspecie.CADAVER, cazado ? 3.5f : 2.5f);
+        }
+        g2.setComposite(original);
+    }
+
+    private static void dibujarCruz(Graphics2D g2, int x, int y, int t, Color color, float grosor) {
+        Stroke original = g2.getStroke();
+        g2.setColor(color);
+        g2.setStroke(new BasicStroke(grosor, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(x, y, x + t, y + t);
+        g2.drawLine(x + t, y, x, y + t);
+        g2.setStroke(original);
+    }
+
+    // El ícono del pasto teñido de café (planta seca). Se calcula una vez por tamaño.
+    private BufferedImage iconoSeco(int lado) {
+        if (iconosSecos.containsKey(lado)) return iconosSecos.get(lado);
+        BufferedImage verde = ImagenesEspecie.icono(Especie.PLANTA, Actividad.DESCANSA, lado);
+        BufferedImage seco = null;
+        if (verde != null) {
+            seco = new BufferedImage(verde.getWidth(), verde.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < verde.getHeight(); y++) {
+                for (int x = 0; x < verde.getWidth(); x++) {
+                    int argb = verde.getRGB(x, y);
+                    int a = argb >>> 24;
+                    int gris = (((argb >> 16) & 255) + ((argb >> 8) & 255) + (argb & 255)) / 3;
+                    int r = (int) (CAFE_SECO.getRed() * 0.6 + gris * 0.4);
+                    int gg = (int) (CAFE_SECO.getGreen() * 0.6 + gris * 0.4);
+                    int b = (int) (CAFE_SECO.getBlue() * 0.6 + gris * 0.4);
+                    seco.setRGB(x, y, (a << 24) | (r << 16) | (gg << 8) | b);
+                }
+            }
+        }
+        iconosSecos.put(lado, seco);
+        return seco;
+    }
+
+    // Sin lista de cadáveres: crucecitas grises al azar.
+    private void dibujarCadaveresPorConteo(Graphics2D g2, int altoEncabezado) {
+        Random rnd = new Random(semilla * 31 + 99);
+        int ancho = Math.max(1, getWidth() - DIAMETRO);
+        int alto = Math.max(1, getHeight() - altoEncabezado - DIAMETRO);
+        for (int i = 0; i < cadaveresContados; i++) {
+            int x = rnd.nextInt(ancho);
+            int y = altoEncabezado + rnd.nextInt(alto);
+            dibujarCruz(g2, x, y, DIAMETRO - 2, ColoresEspecie.CADAVER, 2.5f);
+        }
+    }
+
+    // ---- Plantas y descomponedores ----
+
+    private void dibujarPlantas(Graphics2D g2, int altoEncabezado, double t, double f1) {
+        for (VistaAgente a : agentes) {
+            if (a.especie() != Especie.PLANTA) continue;
+            double escala = aparecenHoy.contains(clave(a.especie(), a.id())) ? suave(t) : 1;
+            double[] c = centro(a.especie(), a.id(), altoEncabezado);
+            dibujarIcono(g2, a.especie(), Actividad.DESCANSA, c[0], c[1], escala, 1f);
+        }
+        // Las que se comieron hoy: siguen ahí hasta que llega la vaca y luego se encogen.
+        for (EventoVisual e : eventos) {
+            if (e.tipo() != EventoVisual.Tipo.COMIO_PLANTA) continue;
+            double escala = 1 - suave(tramo(f1, LLEGA, REGRESA));
+            if (escala <= 0.01) continue;
+            double[] c = centro(Especie.PLANTA, e.objetivoId(), altoEncabezado);
+            dibujarIcono(g2, Especie.PLANTA, Actividad.DESCANSA, c[0], c[1], escala, 1f);
+        }
+    }
+
+    private void dibujarDescomponedores(Graphics2D g2, int altoEncabezado, double t, double f1) {
+        List<Runnable> encima = new ArrayList<>();
+        for (VistaAgente a : agentes) {
+            if (a.especie() != Especie.DESCOMPONEDOR) continue;
+            String k = clave(a.especie(), a.id());
+            double[] casa = centro(a.especie(), a.id(), altoEncabezado);
+            EventoVisual comida = comidaPorActor.get(k);
+            if (comida != null && comida.objetivo() != null) {
+                double[] destino = centro(comida.objetivo(), comida.objetivoId(), altoEncabezado);
+                double[] desde = centroInicio(a.especie(), a.id(), altoEncabezado);
+                double[] pos = mezclar(desde, casa, suave(f1 / LLEGA));
+                encima.add(() -> {
+                    dibujarLineaObjetivo(g2, a.especie(), pos, destino, f1, LLEGA);
+                    dibujarIcono(g2, a.especie(), Actividad.DESCANSA, pos[0], pos[1], 1, 1f);
+                });
+                continue;
+            }
+            double escala = aparecenHoy.contains(k) ? suave(t) : 1;
+            dibujarIcono(g2, a.especie(), Actividad.DESCANSA, casa[0], casa[1], escala, 1f);
+        }
+        encima.forEach(Runnable::run);
+    }
+
+    // ---- Animales ----
+
+    // Las vacas que cazaron hoy ya no están vivas: se dibujan en su lugar hasta que llega el lobo.
+    private void dibujarPresas(Graphics2D g2, int altoEncabezado, double f1) {
+        for (EventoVisual e : eventos) {
+            if (e.tipo() != EventoVisual.Tipo.CAZO) continue;
+            float alfa = (float) (1 - tramo(f1, LLEGA_LOBO, LLEGA_LOBO + 0.1));
+            if (alfa <= 0.01f) continue;
+            double[] c = centro(e.objetivo(), e.objetivoId(), altoEncabezado);
+            dibujarIcono(g2, e.objetivo(), Actividad.DESCANSA, c[0], c[1], 1, alfa);
+        }
+    }
+
+    // Cada animal en su lugar, o yendo a comer / al nido / saliendo del nido / llegando de otra región.
+    // Los que se mueven se dibujan al final, encima de los demás.
+    private void dibujarAnimales(Graphics2D g2, int altoEncabezado, Map<Especie, List<Rectangle>> nidos,
+                                 double t, double f1, double f2) {
+        List<Runnable> encima = new ArrayList<>();
+        for (Especie especie : ANIMALES) {
+            for (VistaAnimal a : animales) {
+                if (a.especie() != especie) continue;
+                String k = clave(especie, a.id());
+                double[] casa = centro(especie, a.id(), altoEncabezado);
+
+                // Nació hoy en un nido: aparece en el nido y camina a su lugar.
+                EventoVisual nacio = nacimientos.get(k);
+                if (nacio != null) {
+                    Rectangle r = nido(nidos, especie, nacio.dato());
+                    if (f2 < 0.45) continue; // todavía no nace
+                    double escala = suave(tramo(f2, 0.45, 0.6));
+                    double[] enNido = r == null ? casa : new double[] { r.getCenterX(), r.getCenterY() };
+                    double[] pos = mezclar(enNido, casa, suave(tramo(f2, 0.6, 1)));
+                    encima.add(() -> dibujarIcono(g2, especie, Actividad.NACE, pos[0], pos[1], escala, 1f));
+                    continue;
+                }
+
+                // Llegó de otra región: entra por el borde más cercano a su lugar.
+                if (llegadas.contains(k)) {
+                    double[] borde = bordeCercano(casa, ladoIcono(especie), altoEncabezado);
+                    double[] pos = mezclar(borde, casa, suave(f1));
+                    encima.add(() -> dibujarIcono(g2, especie, a.actividad(), pos[0], pos[1], 1, 1f));
+                    continue;
+                }
+
+                // Comió o cazó: va a su comida y se queda junto a ella (1a mitad).
+                // "casa" ya es donde se queda; sale de donde estaba ayer.
+                EventoVisual comida = comidaPorActor.get(k);
+                if (comida != null && t < 0.5 && comida.objetivo() != null) {
+                    double llega = especie == Especie.DEPREDADOR ? LLEGA_LOBO : LLEGA;
+                    double[] destino = centro(comida.objetivo(), comida.objetivoId(), altoEncabezado);
+                    double[] desde = centroInicio(especie, a.id(), altoEncabezado);
+                    double[] pos = mezclar(desde, casa, suave(f1 / llega));
+                    encima.add(() -> {
+                        dibujarLineaObjetivo(g2, especie, pos, destino, f1, llega);
+                        dibujarIcono(g2, especie, Actividad.COME, pos[0], pos[1], 1, 1f);
+                    });
+                    continue;
+                }
+
+                // Se reprodujo: va al nido con su pareja y regresa (2a mitad).
+                Rectangle r = nido(nidos, especie, a.nido());
+                if (r != null && t >= 0.5) {
+                    int lado = ladoIcono(especie);
+                    double[] enNido = { r.getCenterX() + ladoEnNido.getOrDefault(k, 0) * lado * 0.4, r.getCenterY() };
+                    double[] pos = mezclar(casa, enNido, idaYVuelta(f2, LLEGA, REGRESA));
+                    encima.add(() -> dibujarIcono(g2, especie, Actividad.REPRODUCE, pos[0], pos[1], 1, 1f));
+                    continue;
+                }
+
+                double escala = aparecenHoy.contains(k) ? suave(t) : 1;
+                dibujarIcono(g2, especie, a.actividad(), casa[0], casa[1], escala, 1f);
+            }
+        }
+        encima.forEach(Runnable::run);
+    }
+
+    // Los que se fueron hoy a otra región: caminan al borde más cercano y salen.
+    private void dibujarMigrantes(Graphics2D g2, int altoEncabezado, double f1) {
+        for (EventoVisual e : eventos) {
+            if (e.tipo() != EventoVisual.Tipo.MIGRO || f1 >= 1) continue;
+            double[] casa = centro(e.actor(), e.actorId(), altoEncabezado);
+            double[] borde = bordeCercano(casa, ladoIcono(e.actor()), altoEncabezado);
+            double[] pos = mezclar(casa, borde, suave(f1));
+            float alfa = (float) (1 - tramo(f1, 0.7, 1));
+            dibujarIcono(g2, e.actor(), Actividad.DESCANSA, pos[0], pos[1], 1, alfa);
+        }
+    }
+
+    private static Rectangle nido(Map<Especie, List<Rectangle>> nidos, Especie especie, int indice) {
+        List<Rectangle> deEspecie = nidos.getOrDefault(especie, List.of());
+        return indice >= 0 && indice < deEspecie.size() ? deEspecie.get(indice) : null;
+    }
+
+    // Punto justo afuera del borde (izq., der., arriba bajo el encabezado, abajo) más cercano.
+    private double[] bordeCercano(double[] c, int lado, int altoEncabezado) {
+        double izq = c[0], der = getWidth() - c[0];
+        double arriba = c[1] - altoEncabezado, abajo = getHeight() - c[1];
+        double min = Math.min(Math.min(izq, der), Math.min(arriba, abajo));
+        if (min == izq) return new double[] { -lado, c[1] };
+        if (min == der) return new double[] { getWidth() + lado, c[1] };
+        if (min == arriba) return new double[] { c[0], altoEncabezado - lado / 2.0 };
+        return new double[] { c[0], getHeight() + lado };
+    }
+
+    // Línea punteada del actor a su objetivo mientras va hacia él.
+    private void dibujarLineaObjetivo(Graphics2D g2, Especie actor, double[] desde, double[] hasta,
+                                      double f, double llega) {
+        if (f <= 0 || f >= llega) return;
+        Color c = ColoresEspecie.de(actor);
+        Stroke original = g2.getStroke();
+        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 170));
+        g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f,
+                new float[] { 6f, 5f }, 0f));
+        g2.drawLine((int) desde[0], (int) desde[1], (int) hasta[0], (int) hasta[1]);
+        g2.setStroke(original);
+    }
+
+    // Ícono centrado en (cx, cy), escalado y con transparencia.
+    private void dibujarIcono(Graphics2D g2, Especie especie, Actividad actividad,
+                              double cx, double cy, double escala, float alfa) {
+        if (escala <= 0.01 || alfa <= 0.01f) return;
+        int lado = ladoIcono(especie);
+        Composite original = g2.getComposite();
+        if (alfa < 1f) g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alfa));
+        BufferedImage icono = ImagenesEspecie.icono(especie, actividad, lado);
+        if (icono != null) {
+            int l = (int) Math.round(lado * escala);
+            g2.drawImage(icono, (int) Math.round(cx - l / 2.0), (int) Math.round(cy - l / 2.0), l, l, null);
+        } else {
+            int d = (int) Math.round(DIAMETRO * escala);
+            g2.setColor(ColoresEspecie.de(especie));
+            g2.fillOval((int) Math.round(cx - d / 2.0), (int) Math.round(cy - d / 2.0), d, d);
+        }
+        g2.setComposite(original);
+    }
+
+    // Sin ids: N íconos al azar.
     private void dibujarPorConteo(Graphics2D g2, Especie especie, int altoEncabezado) {
         Random rnd = new Random(semilla * 31 + especie.ordinal());
         int lado = ladoIcono(especie);
@@ -175,75 +707,85 @@ public class PanelEcosistema extends JPanel {
         for (int i = 0; i < n; i++) {
             int x = rnd.nextInt(anchoEsp);
             int y = altoEncabezado + rnd.nextInt(altoEsp);
-            dibujarIcono(g2, especie, Actividad.DESCANSA, x, y);
+            dibujarIcono(g2, especie, Actividad.DESCANSA, x + lado / 2.0, y + lado / 2.0, 1, 1f);
         }
     }
 
-    // Cada animal en su lugar fijo, o caminando a su nido y de regreso.
-    // Los que van de viaje se dibujan al final, encima de los demás.
-    private void dibujarAnimales(Graphics2D g2, int altoEncabezado, Map<Especie, List<Rectangle>> nidos) {
-        long ahora = System.currentTimeMillis();
-        List<Runnable> deViaje = new ArrayList<>();
-        for (Especie especie : new Especie[] { Especie.HERBIVORO, Especie.DEPREDADOR }) {
-            for (VistaAnimal a : animales) {
-                if (a.especie() != especie) continue;
-                int lado = ladoIcono(especie);
-                double[] casa = lugarFijo(a, altoEncabezado);
-                Viaje viaje = viajes.get(a.id());
-                if (viaje == null) {
-                    dibujarIcono(g2, especie, a.actividad(), (int) casa[0], (int) casa[1]);
-                    continue;
+    // ---- Partículas (sin estado: dependen solo del avance del día) ----
+
+    private void dibujarParticulas(Graphics2D g2, int altoEncabezado, int altoLeyenda,
+                                   Map<Especie, List<Rectangle>> nidos, double f1, double f2) {
+        Font original = g2.getFont();
+        g2.setFont(original.deriveFont(Font.BOLD, 13f));
+        for (EventoVisual e : eventos) {
+            switch (e.tipo()) {
+                case COMIO_PLANTA -> {
+                    double[] c = centro(Especie.PLANTA, e.objetivoId(), altoEncabezado);
+                    double p = tramo(f1, LLEGA, 0.75);
+                    if (p > 0 && p < 1) {
+                        dibujarHojitas(g2, c, p, e.objetivoId());
+                        dibujarTextoQueSube(g2, "+" + e.dato(), c, p, ColoresEspecie.HERBIVORO);
+                    }
                 }
-                long t = ahora - viaje.inicio();
-                List<Rectangle> deEspecie = nidos.getOrDefault(especie, List.of());
-                if (t >= MS_IDA + MS_EN_NIDO + MS_REGRESO || viaje.nido() >= deEspecie.size()) {
-                    viajes.remove(a.id()); // ya regresó (o no se sabe dónde está su nido)
-                    dibujarIcono(g2, especie, a.actividad(), (int) casa[0], (int) casa[1]);
-                    continue;
+                case CAZO -> {
+                    double[] c = centro(e.objetivo(), e.objetivoId(), altoEncabezado);
+                    double p = tramo(f1, LLEGA_LOBO, 0.7);
+                    if (p > 0 && p < 1) dibujarTextoQueSube(g2, "+" + e.dato(), c, p, ROJO_CAZADO);
                 }
-                Rectangle r = deEspecie.get(viaje.nido());
-                double nidoX = r.getCenterX() + viaje.lado() * lado * 0.4 - lado / 2.0;
-                double nidoY = r.getCenterY() - lado / 2.0;
-                double p; // 0 = en su lugar, 1 = en el nido
-                if (t < MS_IDA) p = suave((double) t / MS_IDA);
-                else if (t < MS_IDA + MS_EN_NIDO) p = 1;
-                else p = 1 - suave((double) (t - MS_IDA - MS_EN_NIDO) / MS_REGRESO);
-                int x = (int) Math.round(casa[0] + (nidoX - casa[0]) * p);
-                int y = (int) Math.round(casa[1] + (nidoY - casa[1]) * p);
-                // Mientras va y viene se ve como "reproduciéndose".
-                deViaje.add(() -> dibujarIcono(g2, especie, Actividad.REPRODUCE, x, y));
+                case DESCOMPUSO -> {
+                    if (e.objetivo() == null) break;
+                    double p = tramo(f1, REGRESA, 1);
+                    if (p > 0 && p < 1) {
+                        // Un puntito de nutriente vuela del cadáver a la barra de Nutrientes.
+                        double[] desde = centro(e.objetivo(), e.objetivoId(), altoEncabezado);
+                        double[] hasta = { getWidth() * 0.6, altoLeyenda + ALTO_BARRA * 1.5 };
+                        double[] pos = mezclar(desde, hasta, suave(p));
+                        g2.setColor(ColoresEspecie.NUTRIENTES);
+                        g2.fillOval((int) pos[0] - 4, (int) pos[1] - 4, 8, 8);
+                        g2.setColor(ColoresEspecie.NUTRIENTES.darker());
+                        g2.drawOval((int) pos[0] - 4, (int) pos[1] - 4, 8, 8);
+                    }
+                }
+                case NACIO -> {
+                    Rectangle r = nido(nidos, e.actor(), e.dato());
+                    double p = tramo(f2, 0.4, 0.8);
+                    if (r != null && p > 0 && p < 1) {
+                        dibujarTextoQueSube(g2, "♥", new double[] { r.getCenterX(), r.y }, p, ROSA);
+                    }
+                }
+                default -> { }
             }
         }
-        deViaje.forEach(Runnable::run);
-        if (viajes.isEmpty()) {
-            animacion.stop();
+        g2.setFont(original);
+    }
+
+    // Texto que sube unos píxeles y se desvanece (p de 0 a 1).
+    private static void dibujarTextoQueSube(Graphics2D g2, String texto, double[] c, double p, Color color) {
+        int alfa = (int) (255 * (1 - p));
+        var fm = g2.getFontMetrics();
+        int x = (int) c[0] - fm.stringWidth(texto) / 2;
+        int y = (int) (c[1] - 14 - 22 * p);
+        g2.setColor(new Color(255, 255, 255, alfa * 3 / 4));
+        g2.drawString(texto, x + 1, y + 1);
+        g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), alfa));
+        g2.drawString(texto, x, y);
+    }
+
+    // Hojitas verdes que salen volando de la planta mordida.
+    private static void dibujarHojitas(Graphics2D g2, double[] c, double p, int id) {
+        SplittableRandom rnd = new SplittableRandom(id * 7919L);
+        int alfa = (int) (230 * (1 - p));
+        for (int i = 0; i < 8; i++) {
+            double angulo = rnd.nextDouble() * Math.PI * 2;
+            double distancia = 8 + 22 * p * (0.6 + rnd.nextDouble() * 0.6);
+            int x = (int) (c[0] + Math.cos(angulo) * distancia);
+            int y = (int) (c[1] + Math.sin(angulo) * distancia + 10 * p * p);
+            g2.setColor(new Color(70, 170, 50, alfa));
+            g2.fillOval(x - 5, y - 3, 10, 6);
         }
     }
 
-    // Lugar de cada animal: depende solo de su id (y de la región), así siempre regresa al mismo.
-    private double[] lugarFijo(VistaAnimal a, int altoEncabezado) {
-        int lado = ladoIcono(a.especie());
-        // SplittableRandom mezcla la semilla: con Random, ids seguidos quedaban casi en la misma x.
-        SplittableRandom rnd = new SplittableRandom(semilla * 31 + a.especie().ordinal() * 1_000_003L + a.id());
-        double x = rnd.nextDouble() * Math.max(1, getWidth() - lado);
-        double y = altoEncabezado + rnd.nextDouble() * Math.max(1, getHeight() - altoEncabezado - lado);
-        return new double[] { x, y };
-    }
-
-    // Arranca y frena despacio (en vez de moverse a velocidad constante).
-    private static double suave(double t) {
-        return t * t * (3 - 2 * t);
-    }
-
-    private void dibujarIcono(Graphics2D g2, Especie especie, Actividad actividad, int x, int y) {
-        BufferedImage icono = ImagenesEspecie.icono(especie, actividad, ladoIcono(especie));
-        if (icono != null) {
-            g2.drawImage(icono, x, y, null);
-        } else {
-            g2.setColor(ColoresEspecie.de(especie));
-            g2.fillOval(x, y, DIAMETRO, DIAMETRO);
-        }
-    }
+    // ---- Nidos ----
 
     // Dónde está cada nido (en el orden de la región). Al azar pero estable, sin encimarse.
     private Map<Especie, List<Rectangle>> rectangulosNidos(int altoEncabezado) {
@@ -301,20 +843,7 @@ public class PanelEcosistema extends JPanel {
         g2.setFont(fuenteOriginal);
     }
 
-    // Cada cadáver (búfer de materia muerta) es una crucecita gris, debajo de los vivos.
-    private void dibujarCadaveres(Graphics2D g2, int ancho, int alto, int altoEncabezado) {
-        Random rnd = new Random(semilla * 31 + 99);
-        g2.setColor(ColoresEspecie.CADAVER);
-        g2.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        int t = DIAMETRO - 2;
-        for (int i = 0; i < cadaveres; i++) {
-            int x = rnd.nextInt(ancho);
-            int y = altoEncabezado + rnd.nextInt(alto);
-            g2.drawLine(x, y, x + t, y + t);
-            g2.drawLine(x + t, y, x, y + t);
-        }
-        g2.setStroke(new BasicStroke());
-    }
+    // ---- Encabezado ----
 
     // Barra horizontal: cuánto hay en un búfer contra su capacidad.
     private void dibujarBarra(Graphics2D g2, int yFila, String nombre, int valor, int maximo, Color color) {
@@ -340,16 +869,21 @@ public class PanelEcosistema extends JPanel {
         g2.drawRoundRect(x, y, ancho, alto, alto, alto);
     }
 
+    // Elementos de la leyenda: especies, cadáveres, cazados y nidos.
+    private static final int ITEM_CADAVERES = Especie.values().length;
+    private static final int ITEM_CAZADOS = ITEM_CADAVERES + 1;
+    private static final int ITEM_NIDOS = ITEM_CADAVERES + 2;
+    private static final int ITEMS_LEYENDA = ITEM_CADAVERES + 3;
+
     // Dibuja la leyenda pasando a otra fila cuando no cabe. Regresa su alto.
-    // Con dibujar=false solo mide (para saber dónde empiezan las bolitas).
+    // Con dibujar=false solo mide (para saber dónde empiezan los íconos).
     private int dibujarLeyenda(Graphics2D g2, boolean dibujar) {
         int filas = 1;
         int x = 8;
         int anchoDisponible = getWidth() - 8;
         var fm = g2.getFontMetrics();
 
-        // Primero medir cuántas filas hacen falta para pintar el fondo.
-        for (int i = 0; i < Especie.values().length + 2; i++) {
+        for (int i = 0; i < ITEMS_LEYENDA; i++) {
             int anchoItem = LADO_LEYENDA + 4 + fm.stringWidth(textoItem(i)) + 8;
             if (x > 8 && x + anchoItem > anchoDisponible) {
                 filas++;
@@ -366,7 +900,7 @@ public class PanelEcosistema extends JPanel {
         g2.fillRect(0, 0, getWidth(), altoTotal);
         x = 8;
         int fila = 0;
-        for (int i = 0; i < Especie.values().length + 2; i++) {
+        for (int i = 0; i < ITEMS_LEYENDA; i++) {
             String texto = textoItem(i);
             int anchoItem = LADO_LEYENDA + 4 + fm.stringWidth(texto) + 8;
             if (x > 8 && x + anchoItem > anchoDisponible) {
@@ -383,20 +917,15 @@ public class PanelEcosistema extends JPanel {
                     g2.setColor(ColoresEspecie.de(especie));
                     g2.fillOval(x, y + 2, DIAMETRO, DIAMETRO);
                 }
-            } else if (i == Especie.values().length + 1) {
-                // Nidos: cuadrito
+            } else if (i == ITEM_NIDOS) {
                 g2.setColor(Color.GRAY);
                 g2.setStroke(new BasicStroke(2f));
                 g2.drawRect(x + 1, y + 3, DIAMETRO - 2, DIAMETRO - 2);
                 g2.setStroke(new BasicStroke());
+            } else if (i == ITEM_CAZADOS) {
+                dibujarCruz(g2, x + 1, y + 3, DIAMETRO - 2, ROJO_CAZADO, 3f);
             } else {
-                // Cadáveres: crucecita gris
-                g2.setColor(ColoresEspecie.CADAVER);
-                g2.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                int t = DIAMETRO - 2;
-                g2.drawLine(x + 1, y + 3, x + 1 + t, y + 3 + t);
-                g2.drawLine(x + 1 + t, y + 3, x + 1, y + 3 + t);
-                g2.setStroke(new BasicStroke());
+                dibujarCruz(g2, x + 1, y + 3, DIAMETRO - 2, ColoresEspecie.CADAVER, 2.5f);
             }
             g2.setColor(Color.DARK_GRAY);
             g2.drawString(texto, x + LADO_LEYENDA + 4, y + 13);
@@ -405,14 +934,18 @@ public class PanelEcosistema extends JPanel {
         return altoTotal;
     }
 
-    // Primero las especies, luego los cadáveres y al final los nidos.
     private String textoItem(int i) {
         if (i < Especie.values().length) {
             Especie e = Especie.values()[i];
             return e.name().charAt(0) + e.name().substring(1).toLowerCase() + ": " + poblaciones.get(e);
         }
-        if (i == Especie.values().length) {
-            return "Cadáveres: " + cadaveres;
+        if (i == ITEM_CADAVERES) {
+            return "Cadáveres: " + cadaveresContados;
+        }
+        if (i == ITEM_CAZADOS) {
+            long cazados = cadaveres == null ? 0
+                    : cadaveres.stream().filter(c -> c.causa() == CausaMuerte.CAZADO).count();
+            return "Cazados: " + cazados;
         }
         return "Nidos (crías): " + criasPorNido.getOrDefault(Especie.HERBIVORO, List.of()).size() + " herb. / "
                 + criasPorNido.getOrDefault(Especie.DEPREDADOR, List.of()).size() + " depred.";

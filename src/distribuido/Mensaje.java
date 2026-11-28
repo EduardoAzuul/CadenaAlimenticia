@@ -8,6 +8,9 @@ import java.util.Map;
 import modelo.Actividad;
 import modelo.CausaMuerte;
 import modelo.Especie;
+import modelo.EventoVisual;
+import modelo.VistaAgente;
+import modelo.VistaCadaver;
 import modelo.VistaAnimal;
 
 // Mensaje entre nodos. Viaja como una línea de JSON por TCP.
@@ -112,6 +115,91 @@ public class Mensaje {
                             Especie.valueOf(m.get("especie").toString()),
                             Actividad.valueOf(m.get("actividad").toString()),
                             ((Number) m.get("nido")).intValue()));
+                }
+            }
+        }
+        return resultado;
+    }
+
+    // Plantas y descomponedores vivos (id y especie).
+    public Mensaje conAgentes(List<VistaAgente> agentes) {
+        List<Object> lista = new ArrayList<>();
+        for (VistaAgente v : agentes) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", v.id());
+            m.put("especie", v.especie().name());
+            lista.add(m);
+        }
+        return con("agentes", lista);
+    }
+
+    // null si el mensaje no trae la lista (entonces el panel dibuja por conteo).
+    public List<VistaAgente> getAgentes() {
+        if (!(datos.get("agentes") instanceof List<?> lista)) return null;
+        List<VistaAgente> resultado = new ArrayList<>();
+        for (Object o : lista) {
+            if (o instanceof Map<?, ?> m) {
+                resultado.add(new VistaAgente(((Number) m.get("id")).intValue(),
+                        Especie.valueOf(m.get("especie").toString())));
+            }
+        }
+        return resultado;
+    }
+
+    // Cadáveres (id, especie y de qué murió).
+    public Mensaje conCadaveres(List<VistaCadaver> cadaveres) {
+        List<Object> lista = new ArrayList<>();
+        for (VistaCadaver v : cadaveres) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", v.id());
+            m.put("especie", v.especie().name());
+            m.put("causa", v.causa().name());
+            lista.add(m);
+        }
+        return con("cadaveres", lista);
+    }
+
+    public List<VistaCadaver> getCadaveres() {
+        if (!(datos.get("cadaveres") instanceof List<?> lista)) return null;
+        List<VistaCadaver> resultado = new ArrayList<>();
+        for (Object o : lista) {
+            if (o instanceof Map<?, ?> m) {
+                resultado.add(new VistaCadaver(((Number) m.get("id")).intValue(),
+                        Especie.valueOf(m.get("especie").toString()),
+                        CausaMuerte.valueOf(m.get("causa").toString())));
+            }
+        }
+        return resultado;
+    }
+
+    // Interacciones del día, para animarlas en el panel.
+    public Mensaje conEventos(List<EventoVisual> eventos) {
+        List<Object> lista = new ArrayList<>();
+        for (EventoVisual e : eventos) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("tipo", e.tipo().name());
+            m.put("actor", e.actor().name());
+            m.put("actorId", e.actorId());
+            m.put("objetivo", e.objetivo() == null ? null : e.objetivo().name());
+            m.put("objetivoId", e.objetivoId());
+            m.put("dato", e.dato());
+            lista.add(m);
+        }
+        return con("eventos", lista);
+    }
+
+    public List<EventoVisual> getEventos() {
+        List<EventoVisual> resultado = new ArrayList<>();
+        if (datos.get("eventos") instanceof List<?> lista) {
+            for (Object o : lista) {
+                if (o instanceof Map<?, ?> m) {
+                    Object objetivo = m.get("objetivo");
+                    resultado.add(new EventoVisual(EventoVisual.Tipo.valueOf(m.get("tipo").toString()),
+                            Especie.valueOf(m.get("actor").toString()),
+                            ((Number) m.get("actorId")).intValue(),
+                            objetivo == null ? null : Especie.valueOf(objetivo.toString()),
+                            ((Number) m.get("objetivoId")).intValue(),
+                            ((Number) m.get("dato")).intValue()));
                 }
             }
         }

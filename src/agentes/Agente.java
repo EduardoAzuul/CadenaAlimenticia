@@ -18,6 +18,8 @@ public abstract class Agente implements Runnable {
     // Atómico porque otro hilo (un depredador) puede cambiarlo a CAZADO.
     protected final AtomicReference<EstadoAgente> estado = new AtomicReference<>(EstadoAgente.VIVO);
     protected final Region region;
+    // De qué murió (null = sigue vivo o se fue migrando). Para dibujar su cadáver.
+    private volatile CausaMuerte causaMuerte;
 
     protected Agente(Region region, int energiaInicial) {
         this(region, energiaInicial, 0);
@@ -117,6 +119,7 @@ public abstract class Agente implements Runnable {
 
     // Muere: se cuenta en las muertes de la región por especie y causa.
     protected final void finalizar(boolean dejarCadaver, CausaMuerte causa) {
+        causaMuerte = causa;
         region.registrarMuerte(Region.especieDe(this), causa);
         salirDeLaRegion(dejarCadaver, causa.textoBitacora());
     }
@@ -147,6 +150,7 @@ public abstract class Agente implements Runnable {
     public int getEnergia() { return energia; }
     public int getEdad() { return edad; }
     public EstadoAgente getEstado() { return estado.get(); }
+    public CausaMuerte getCausaMuerte() { return causaMuerte; }
 
     @Override
     public String toString() {

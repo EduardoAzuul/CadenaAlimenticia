@@ -17,8 +17,11 @@ import agentes.Herbivoro;
 import agentes.Planta;
 import modelo.CausaMuerte;
 import modelo.Especie;
+import modelo.EventoVisual;
 import modelo.TasasReproduccion;
+import modelo.VistaAgente;
 import modelo.VistaAnimal;
+import modelo.VistaCadaver;
 import region.recursos.Bitacora;
 import region.recursos.BuferRecurso;
 import region.recursos.ContadoresPoblacion;
@@ -58,6 +61,9 @@ public class Region {
     // Muertes acumuladas por especie y causa (las escriben los hilos de los agentes).
     private final Map<Especie, Map<CausaMuerte, AtomicInteger>> muertes = new EnumMap<>(Especie.class);
     private final Bitacora bitacora = new Bitacora();
+    // Interacciones del día (quién comió/cazó/descompuso a quién, nacimientos, migraciones) para el panel.
+    // La escriben los hilos de los agentes; se vacía entre días con fotoEventos().
+    private final List<EventoVisual> eventosDelDia = Collections.synchronizedList(new ArrayList<>());
 
     // Barrera de días (TICK_DONE). La parte inicial (1) es la del Reloj.
     private final Phaser sincronizadorDia = new Phaser(1);
@@ -350,6 +356,45 @@ public class Region {
             }
         }
         return foto;
+    }
+
+    // Plantas y descomponedores vivos (para que el panel los dibuje cada uno en su lugar).
+    public List<VistaAgente> fotoAgentes() {
+        List<VistaAgente> foto = new ArrayList<>();
+        for (Agente agente : getAgentes()) {
+            if (!(agente instanceof Animal) && agente.estaVivo()) {
+                foto.add(new VistaAgente(agente.getId(), especieDe(agente)));
+            }
+        }
+        return foto;
+    }
+
+    // Cadáveres de hoy y los que esperan en el búfer de materia muerta. Se llama entre días.
+    public List<VistaCadaver> fotoCadaveres() {
+        List<Agente> todos;
+        synchronized (cadaveresFrescos) {
+            todos = new ArrayList<>(cadaveresFrescos);
+        }
+        todos.addAll(buferMateriaMuerta.foto());
+        List<VistaCadaver> foto = new ArrayList<>();
+        for (Agente a : todos) {
+            CausaMuerte causa = a.getCausaMuerte();
+            foto.add(new VistaCadaver(a.getId(), especieDe(a), causa == null ? CausaMuerte.OTRA : causa));
+        }
+        return foto;
+    }
+
+    public void registrarEvento(EventoVisual evento) {
+        eventosDelDia.add(evento);
+    }
+
+    // Lo que pasó hoy; la lista queda vacía para el día siguiente. Se llama entre días.
+    public List<EventoVisual> fotoEventos() {
+        synchronized (eventosDelDia) {
+            List<EventoVisual> copia = new ArrayList<>(eventosDelDia);
+            eventosDelDia.clear();
+            return copia;
+        }
     }
 
     public List<Agente> getAgentes() {

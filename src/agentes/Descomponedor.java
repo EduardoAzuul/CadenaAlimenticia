@@ -1,6 +1,8 @@
 package agentes;
 
+import modelo.CausaMuerte;
 import modelo.Especie;
+import modelo.EventoVisual;
 import region.Region;
 
 // Consumidor del búfer de materia muerta y productor de la reserva de nutrientes.
@@ -57,6 +59,10 @@ public class Descomponedor extends Agente {
     public void devolverNutrientes() {
         region.depositarNutrientes(NUTRIENTES_POR_CADAVER);
         region.getBitacora().registrar(region.getDia(), this + " descompuso a " + cadaverActual);
+        CausaMuerte causa = cadaverActual.getCausaMuerte();
+        region.registrarEvento(new EventoVisual(EventoVisual.Tipo.DESCOMPUSO, Especie.DESCOMPONEDOR, id,
+                Region.especieDe(cadaverActual), cadaverActual.getId(),
+                (causa == null ? CausaMuerte.OTRA : causa).ordinal()));
         cadaverActual = null;
     }
 

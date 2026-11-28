@@ -5,7 +5,10 @@ import java.util.Map;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import modelo.Especie;
+import modelo.EventoVisual;
+import modelo.VistaAgente;
 import modelo.VistaAnimal;
+import modelo.VistaCadaver;
 
 // Una ventana por región con su ecosistema.
 public class VentanaRegion extends JFrame {
@@ -51,6 +54,13 @@ public class VentanaRegion extends JFrame {
 
     public void actualizarAnimales(List<VistaAnimal> animales) {
         SwingUtilities.invokeLater(() -> panel.setAnimales(animales));
+    }
+
+    // Todo lo del día de una vez, para que las animaciones de las interacciones arranquen juntas.
+    // agentes/cadaveres pueden ser null (entonces se dibujan por conteo). pausaMs = pausa entre días.
+    public void actualizarDia(List<VistaAnimal> animales, List<VistaAgente> agentes,
+                              List<VistaCadaver> cadaveres, List<EventoVisual> eventos, long pausaMs) {
+        SwingUtilities.invokeLater(() -> panel.setDia(animales, agentes, cadaveres, eventos, pausaMs));
     }
 
     public void marcarCaida() {

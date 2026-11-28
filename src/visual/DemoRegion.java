@@ -37,7 +37,8 @@ public class DemoRegion {
             ventana.actualizarNidos(Map.of(
                     Especie.HERBIVORO, region.getNidos(Especie.HERBIVORO).stream().map(Nido::getCrias).toList(),
                     Especie.DEPREDADOR, region.getNidos(Especie.DEPREDADOR).stream().map(Nido::getCrias).toList()));
-            ventana.actualizarAnimales(region.fotoAnimales());
+            ventana.actualizarDia(region.fotoAnimales(), region.fotoAgentes(), region.fotoCadaveres(),
+                    region.fotoEventos(), pausaMs);
             historial.registrar(region.getNombre(), d, new HistorialSimulacion.Muestra(
                     region.getContadores().foto(), region.biomasaTotal(),
                     region.getReservaNutrientes().tamano(), region.cadaveresTotales(), 0,

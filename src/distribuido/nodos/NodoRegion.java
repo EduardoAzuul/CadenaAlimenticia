@@ -145,6 +145,9 @@ public class NodoRegion extends Nodo {
                 .conNidos(criasPorNido(Especie.HERBIVORO), criasPorNido(Especie.DEPREDADOR))
                 .conMuertes(region.fotoMuertes())
                 .conAnimales(region.fotoAnimales())
+                .conAgentes(region.fotoAgentes())
+                .conCadaveres(region.fotoCadaveres())
+                .conEventos(region.fotoEventos())
                 .con("llegaron", llegaron));
     }
 

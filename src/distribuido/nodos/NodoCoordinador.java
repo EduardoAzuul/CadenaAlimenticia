@@ -197,6 +197,8 @@ public class NodoCoordinador extends Nodo {
         return regiones.contains(region) && !regionesCaidas.contains(region);
     }
 
+    public long getPausaMs() { return reloj.getPausaMs(); }
+
     public void enviarAPaneles(Mensaje m) {
         for (String panel : paneles) enviarMensaje(panel, m);
     }

@@ -63,8 +63,9 @@ public class Monitor {
         }
     }
 
+    // Le agrega la pausa entre días, para que el panel sepa cuánto pueden durar sus animaciones.
     public void enviarStatsAlPanel(Mensaje stats) {
-        coordinador.enviarAPaneles(stats);
+        coordinador.enviarAPaneles(stats.con("pausaMs", coordinador.getPausaMs()));
     }
 
     public void olvidarRegion(String region) {

@@ -92,4 +92,5 @@ public class Reloj implements Runnable {
     }
 
     public synchronized int getDiaActual() { return diaActual; }
+    public long getPausaMs() { return pausaMs; }
 }

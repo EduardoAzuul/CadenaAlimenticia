@@ -4,6 +4,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import modelo.Actividad;
 import modelo.EstadoAgente;
 import modelo.Especie;
+import modelo.EventoVisual;
 import region.PuertaMigracion;
 import region.recursos.Nido;
 import region.Region;
@@ -76,6 +77,7 @@ public abstract class Animal extends Agente {
         } finally {
             lockEstado.unlock();
         }
+        region.registrarEvento(new EventoVisual(EventoVisual.Tipo.MIGRO, Region.especieDe(this), id, null, -1, 0));
         salirSinMorir("migró a " + destino);
         return true;
     }
@@ -119,6 +121,8 @@ public abstract class Animal extends Agente {
         Animal cria = crearCria(aporte + pareja.aporte());
         lugar.nido().registrarCria();
         region.agregarAgente(cria);
+        region.registrarEvento(new EventoVisual(EventoVisual.Tipo.NACIO, especie, cria.getId(),
+                null, -1, lugar.nido().getId()));
         region.getBitacora().registrar(region.getDia(), this + " y " + pareja.animal()
                 + " tuvieron una cría " + cria + " en el nido " + lugar.nido().getId());
     }

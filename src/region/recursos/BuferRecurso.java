@@ -103,6 +103,16 @@ public class BuferRecurso<T> {
 
     public int getCapacidad() { return capacidad; }
 
+    // Copia de lo que hay ahora (solo para mirar; no consume nada).
+    public java.util.List<T> foto() {
+        lock.lock();
+        try {
+            return new java.util.ArrayList<>(elementos);
+        } finally {
+            lock.unlock();
+        }
+    }
+
     private void agregar(T elemento) {
         lock.lock();
         try {

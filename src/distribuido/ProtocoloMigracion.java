@@ -19,6 +19,7 @@ import agentes.Animal;
 import agentes.Depredador;
 import agentes.Herbivoro;
 import modelo.Especie;
+import modelo.EventoVisual;
 import region.PuertaMigracion;
 import region.Region;
 
@@ -167,6 +168,8 @@ public class ProtocoloMigracion implements PuertaMigracion {
             Agente agente = crearAgente(Especie.valueOf(m.getTexto("especie")),
                     m.getEntero("energia"), m.getEntero("edad"));
             region.agregarAgente(agente); // el lugar ya estaba reservado
+            region.registrarEvento(new EventoVisual(EventoVisual.Tipo.LLEGO, Region.especieDe(agente),
+                    agente.getId(), null, -1, 0));
             n++;
             if (m.getOrigen().equals(idNodo)) {
                 region.getBitacora().registrar(dia.getAsInt(), agente + " regresó (su destino se cayó)");

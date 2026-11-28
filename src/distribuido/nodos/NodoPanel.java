@@ -15,6 +15,8 @@ import visual.VentanaResultados;
 // Solo mira: recibe los STATS que reenvía el coordinador y abre una ventana por región.
 // No interviene en la simulación.
 public class NodoPanel extends Nodo {
+    // Si el coordinador no manda la pausa entre días, las animaciones duran esto.
+    private static final long PAUSA_DESCONOCIDA_MS = 700;
     private final Map<String, Map<Especie, Integer>> poblacionesPorRegion = new ConcurrentHashMap<>();
     private final Map<String, VentanaRegion> ventanas = new ConcurrentHashMap<>();
     private final HistorialSimulacion historial = new HistorialSimulacion();
@@ -77,7 +79,9 @@ public class NodoPanel extends Nodo {
                 stats.getEntero("nutrientes"), stats.getEntero("nutrientesMax"),
                 stats.getEntero("materiaMuerta"));
         ventana.actualizarNidos(stats.getNidos());
-        ventana.actualizarAnimales(stats.getAnimales());
+        long pausaMs = stats.getMapa("pausaMs") instanceof Number n ? n.longValue() : PAUSA_DESCONOCIDA_MS;
+        ventana.actualizarDia(stats.getAnimales(), stats.getAgentes(), stats.getCadaveres(),
+                stats.getEventos(), pausaMs);
     }
 
     public void mostrar() {
