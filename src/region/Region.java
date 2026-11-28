@@ -42,7 +42,8 @@ public class Region {
 
     private final String nombre;
     private final List<Agente> agentes = Collections.synchronizedList(new ArrayList<>());
-    private final List<String> vecinas = new ArrayList<>(); // nombres de regiones vecinas (otros nodos)
+    // Nombres de regiones vecinas (otros nodos). Se reemplaza entera (la lista puede llegar del coordinador).
+    private volatile List<String> vecinas = List.of();
     private volatile PuertaMigracion puertaMigracion;
     private volatile TasasReproduccion tasasReproduccion = TasasReproduccion.porDefecto();       // null = sin red, no se migra
 
@@ -353,6 +354,7 @@ public class Region {
     public String getNombre() { return nombre; }
     public int getDia() { return dia; }
     public List<String> getVecinas() { return vecinas; }
+    public void setVecinas(List<String> nuevas) { this.vecinas = List.copyOf(nuevas); }
     public List<Nido> getNidos(Especie especie) { return nidos.get(especie); }
     public PuertaMigracion getPuertaMigracion() { return puertaMigracion; }
     public TasasReproduccion getTasasReproduccion() { return tasasReproduccion; }

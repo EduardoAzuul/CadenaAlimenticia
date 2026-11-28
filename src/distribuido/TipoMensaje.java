@@ -2,6 +2,8 @@ package distribuido;
 
 public enum TipoMensaje {
     REGISTRO,            // nodo -> coordinador: "soy la región X" / "soy un panel"
+    RECHAZADO,           // coordinador -> nodo: ya hay alguien conectado con ese nombre
+    REGIONES,            // coordinador -> todos: lista de regiones activas (vecinas automáticas)
     CONFIGURACION,       // coordinador -> región: parámetros generales (tasas de reproducción)
     HEARTBEAT,           // región -> coordinador: sigo viva
     TICK,                // coordinador -> regiones: empieza el día N

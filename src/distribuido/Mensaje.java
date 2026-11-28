@@ -48,8 +48,17 @@ public class Mensaje {
         return datos.get(clave);
     }
 
+    // 0 si no viene (p. ej. un nodo con una versión anterior del programa).
     public int getEntero(String clave) {
-        return ((Number) datos.get(clave)).intValue();
+        return datos.get(clave) instanceof Number n ? n.intValue() : 0;
+    }
+
+    public List<String> getListaTextos(String clave) {
+        List<String> resultado = new ArrayList<>();
+        if (datos.get(clave) instanceof List<?> lista) {
+            for (Object o : lista) if (o != null) resultado.add(o.toString());
+        }
+        return resultado;
     }
 
     public Map<Especie, Integer> getPoblaciones() {

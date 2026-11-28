@@ -19,12 +19,15 @@ import java.util.Map;
 import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JTextField;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
@@ -34,6 +37,7 @@ import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
 import distribuido.LanzadorLocal;
 import distribuido.LanzadorLocal.DefinicionRegion;
+import distribuido.Red;
 import distribuido.nodos.ConfigRegion;
 import modelo.Especie;
 import modelo.TasasReproduccion;
@@ -54,6 +58,11 @@ public class PanelInicio extends JFrame {
     private final JSpinner dias = new JSpinner(new SpinnerNumberModel(150, 1, 100_000, 10));
     private final JSpinner pausa = new JSpinner(new SpinnerNumberModel(300, 0, 10_000, 50));
     private final JCheckBox abrirPanel = new JCheckBox("Abrir ventanas de visualización", true);
+    // Conexión entre computadoras.
+    private final JRadioButton modoCrear = new JRadioButton("Crear simulación (esta computadora es el coordinador)", true);
+    private final JRadioButton modoUnirse = new JRadioButton("Unirse a la simulación de otra computadora");
+    private final JTextField ipCoordinador = new JTextField("192.168.", 14);
+    private final JSpinner regionesRemotas = new JSpinner(new SpinnerNumberModel(0, 0, 50, 1));
     // Tasas de reproducción (generales para todo el sistema), en el orden de Especie.values().
     private final Map<Especie, JSpinner> tasas = new EnumMap<>(Especie.class);
     private final DefaultTableModel modelo;
@@ -92,7 +101,8 @@ public class PanelInicio extends JFrame {
         JPanel panel = new JPanel(new BorderLayout());
         JLabel titulo = new JLabel("Simulador distribuido de cadena alimenticia");
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 18f));
-        JLabel subtitulo = new JLabel("Configura el sistema y las regiones. Cada región corre como un nodo que se comunica por TCP.");
+        JLabel subtitulo = new JLabel("Configura el sistema y las regiones. Cada región corre como un nodo que se comunica por TCP"
+                + " (pueden estar en computadoras distintas).");
         subtitulo.setForeground(Color.GRAY);
         panel.add(titulo, BorderLayout.NORTH);
         panel.add(subtitulo, BorderLayout.SOUTH);
@@ -101,9 +111,67 @@ public class PanelInicio extends JFrame {
 
     private JPanel crearCentro() {
         JPanel centro = new JPanel(new BorderLayout(0, 12));
-        centro.add(crearSistema(), BorderLayout.NORTH);
+        JPanel arriba = new JPanel(new BorderLayout(0, 12));
+        arriba.add(crearConexion(), BorderLayout.NORTH);
+        arriba.add(crearSistema(), BorderLayout.CENTER);
+        centro.add(arriba, BorderLayout.NORTH);
         centro.add(crearRegiones(), BorderLayout.CENTER);
         return centro;
+    }
+
+    // Dos modos: esta computadora crea la simulación (coordinador) o se une a la de otra.
+    private JPanel crearConexion() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createTitledBorder("Conexión entre computadoras"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(4, 8, 4, 8);
+        c.anchor = GridBagConstraints.WEST;
+        ButtonGroup grupo = new ButtonGroup();
+        grupo.add(modoCrear);
+        grupo.add(modoUnirse);
+
+        c.gridx = 0; c.gridy = 0;
+        panel.add(modoCrear, c);
+        c.gridx = 1;
+        panel.add(new JLabel("Regiones de otras computadoras:"), c);
+        c.gridx = 2;
+        ((JSpinner.DefaultEditor) regionesRemotas.getEditor()).getTextField().setColumns(3);
+        panel.add(regionesRemotas, c);
+        c.gridx = 3;
+        JLabel ip = new JLabel("Tu IP: " + String.join(", ", Red.direccionesLocales())
+                + "  (la otra computadora se conecta a esta IP y al puerto del coordinador)");
+        ip.setForeground(Color.GRAY);
+        panel.add(ip, c);
+
+        c.gridx = 0; c.gridy = 1;
+        panel.add(modoUnirse, c);
+        c.gridx = 1;
+        panel.add(new JLabel("IP del coordinador:"), c);
+        c.gridx = 2;
+        panel.add(ipCoordinador, c);
+        c.gridx = 3;
+        JLabel nota = new JLabel("Los días, la pausa y las tasas los decide el coordinador. Usa nombres de región distintos.");
+        nota.setForeground(Color.GRAY);
+        panel.add(nota, c);
+
+        GridBagConstraints relleno = new GridBagConstraints();
+        relleno.gridx = 4;
+        relleno.weightx = 1;
+        panel.add(new JLabel(), relleno);
+
+        modoCrear.addActionListener(e -> actualizarModo());
+        modoUnirse.addActionListener(e -> actualizarModo());
+        SwingUtilities.invokeLater(this::actualizarModo);
+        return panel;
+    }
+
+    private void actualizarModo() {
+        boolean crear = modoCrear.isSelected();
+        regionesRemotas.setEnabled(crear);
+        ipCoordinador.setEnabled(!crear);
+        dias.setEnabled(crear);
+        pausa.setEnabled(crear);
+        tasas.values().forEach(t -> t.setEnabled(crear));
     }
 
     private JPanel crearSistema() {
@@ -271,9 +339,17 @@ public class PanelInicio extends JFrame {
             return;
         }
         int p = (Integer) puerto.getValue();
-        if (!puertoLibre(p)) {
+        boolean crear = modoCrear.isSelected();
+        int remotas = (Integer) regionesRemotas.getValue();
+        String host = ipCoordinador.getText().trim();
+        if (crear && !puertoLibre(p)) {
             JOptionPane.showMessageDialog(this, "El puerto " + p + " ya está en uso. Elige otro.",
                     "Puerto ocupado", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (!crear && (host.isEmpty() || host.endsWith("."))) {
+            JOptionPane.showMessageDialog(this, "Escribe la IP de la computadora que creó la simulación.",
+                    "Falta la IP", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int d = (Integer) dias.getValue();
@@ -284,7 +360,11 @@ public class PanelInicio extends JFrame {
         dispose();
         Thread arranque = new Thread(() -> {
             try {
-                LanzadorLocal.lanzar(p, d, ms, conPanel, tasasElegidas, regiones);
+                if (crear) {
+                    LanzadorLocal.crearSimulacion(p, d, ms, conPanel, tasasElegidas, regiones, remotas);
+                } else {
+                    LanzadorLocal.unirse(host, p, conPanel, regiones);
+                }
             } catch (InterruptedException ignored) {
             }
         }, "arranque");
@@ -294,7 +374,9 @@ public class PanelInicio extends JFrame {
     // Valida la tabla y la convierte en definiciones de región.
     private List<DefinicionRegion> leerRegiones() {
         int filas = modelo.getRowCount();
-        if (filas == 0) {
+        // El coordinador puede no tener regiones propias si todas vienen de otras computadoras.
+        boolean soloCoordinador = modoCrear.isSelected() && (Integer) regionesRemotas.getValue() > 0;
+        if (filas == 0 && !soloCoordinador) {
             throw new IllegalArgumentException("Agrega al menos una región.");
         }
         List<String> nombres = nombres();
@@ -330,20 +412,22 @@ public class PanelInicio extends JFrame {
         return regiones;
     }
 
+    // Vacía = todas las demás regiones activas, también las de otras computadoras
+    // (el coordinador manda la lista conforme se conectan).
     private List<String> leerVecinas(int fila, String nombre, List<String> nombres) {
         Object celda = modelo.getValueAt(fila, COL_VECINAS);
         String texto = celda == null ? "" : celda.toString().trim();
         if (texto.isEmpty()) {
-            List<String> todas = new ArrayList<>(nombres);
-            todas.remove(nombre);
-            return todas;
+            return List.of();
         }
+        // Con otras computadoras, una vecina puede ser una región que no está en esta tabla.
+        boolean hayRemotas = modoUnirse.isSelected() || (Integer) regionesRemotas.getValue() > 0;
         List<String> vecinas = Arrays.stream(texto.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
         for (String v : vecinas) {
             if (v.equals(nombre)) {
                 throw new IllegalArgumentException(nombre + " no puede ser vecina de sí misma.");
             }
-            if (!nombres.contains(v)) {
+            if (!hayRemotas && !nombres.contains(v)) {
                 throw new IllegalArgumentException("La vecina \"" + v + "\" de " + nombre + " no existe.");
             }
         }

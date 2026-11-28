@@ -26,6 +26,33 @@ public abstract class Nodo implements Runnable {
         this.puerto = puerto;
     }
 
+    public static final int INTENTOS_CONEXION = 30;
+    public static final long ESPERA_ENTRE_INTENTOS_MS = 1000;
+
+    // Cliente (región o panel): se conecta al coordinador. Reintenta un rato porque en otra
+    // computadora el coordinador puede arrancar un poco después. null = no se pudo.
+    protected ConexionTCP conectarAlCoordinador() {
+        for (int intento = 1; activo && intento <= INTENTOS_CONEXION; intento++) {
+            ConexionTCP conexion = new ConexionTCP(host, puerto);
+            try {
+                conexion.conectar();
+                return conexion;
+            } catch (IOException e) {
+                if (intento == 1 || intento % 5 == 0) {
+                    log("Esperando al coordinador en " + host + ":" + puerto + " (" + e.getMessage() + ")");
+                }
+            }
+            try {
+                Thread.sleep(ESPERA_ENTRE_INTENTOS_MS);
+            } catch (InterruptedException e) {
+                return null;
+            }
+        }
+        log("No pude conectarme al coordinador en " + host + ":" + puerto
+                + ". Revisa la IP, el puerto y el firewall de la otra computadora.");
+        return null;
+    }
+
     public boolean enviarMensaje(String destino, Mensaje mensaje) {
         ConexionTCP conexion = conexiones.get(destino);
         return conexion != null && conexion.enviar(mensaje);

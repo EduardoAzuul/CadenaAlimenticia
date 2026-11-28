@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
@@ -30,13 +31,24 @@ public class ConexionTCP {
         abrirFlujos();
     }
 
+    // Si en este tiempo no contesta la otra computadora, se da por fallido el intento.
+    public static final int TIMEOUT_CONEXION_MS = 5000;
+
     public void conectar() throws IOException {
-        socket = new Socket(host, puerto);
+        Socket s = new Socket();
+        try {
+            s.connect(new InetSocketAddress(host, puerto), TIMEOUT_CONEXION_MS);
+        } catch (IOException e) {
+            s.close();
+            throw e;
+        }
+        socket = s;
         abrirFlujos();
     }
 
     private void abrirFlujos() throws IOException {
         socket.setTcpNoDelay(true);
+        socket.setKeepAlive(true); // detecta conexiones muertas entre computadoras
         entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
         salida = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
     }

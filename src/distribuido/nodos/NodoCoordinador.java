@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import distribuido.ConexionTCP;
 import distribuido.Mensaje;
+import distribuido.Red;
 import distribuido.TipoMensaje;
 import modelo.TasasReproduccion;
 import soporte.Monitor;
@@ -19,7 +20,8 @@ import soporte.Reloj;
 // Aloja al Reloj y al Monitor. Acepta conexiones de regiones y paneles,
 // reenvía los mensajes entre regiones y vigila los heartbeats.
 public class NodoCoordinador extends Nodo {
-    public static final long TIMEOUT_HEARTBEAT_MS = 3000;
+    // Con dos computadoras en Wi-Fi un latido puede tardar; 5 s evita marcar caídas falsas.
+    public static final long TIMEOUT_HEARTBEAT_MS = 5000;
     public static final long REVISION_HEARTBEAT_MS = 1000;
 
     private final Reloj reloj;
@@ -53,6 +55,7 @@ public class NodoCoordinador extends Nodo {
             return;
         }
         log("Escuchando en el puerto " + puerto + ", esperando " + minRegiones + " regiones...");
+        log("Desde otra computadora conéctate a: " + String.join(", ", Red.direccionesLocales()) + " puerto " + puerto);
         iniciarHilo("vigia-heartbeats", this::revisarHeartbeats);
         iniciarHilo("reloj", reloj);
 
@@ -79,7 +82,14 @@ public class NodoCoordinador extends Nodo {
             }
             idNodo = registro.getOrigen();
             esRegion = "REGION".equals(registro.getTexto("rol"));
-            conexiones.put(idNodo, conexion);
+            // Dos computadoras no pueden usar el mismo nombre de región: el segundo se rechaza.
+            if (idNodo == null || idNodo.equals(COORDINADOR) || conexiones.putIfAbsent(idNodo, conexion) != null) {
+                log("Rechazado " + idNodo + " desde " + conexion + ": ese nombre ya está conectado");
+                conexion.enviar(new Mensaje(TipoMensaje.RECHAZADO, COORDINADOR, idNodo, reloj.getDiaActual())
+                        .con("motivo", "ya hay un nodo llamado " + idNodo + "; usa otro nombre"));
+                conexion.cerrar();
+                return;
+            }
             if (esRegion) registrarRegion(idNodo);
             else registrarPanel(idNodo);
         } catch (IOException e) {
@@ -106,7 +116,9 @@ public class NodoCoordinador extends Nodo {
         // Parámetros generales antes del primer TICK (mismo canal, así que llegan en orden).
         enviarMensaje(idRegion, new Mensaje(TipoMensaje.CONFIGURACION, COORDINADOR, idRegion, reloj.getDiaActual())
                 .con("tasasReproduccion", tasasReproduccion.aMapa()));
-        log("Región registrada: " + idRegion + " (" + regionesActivas().size() + " activas)");
+        log("Región registrada: " + idRegion + " desde " + conexiones.get(idRegion)
+                + " (" + regionesActivas().size() + " activas)");
+        difundirRegiones();
         notifyAll(); // para esperarRegiones()
     }
 
@@ -173,7 +185,14 @@ public class NodoCoordinador extends Nodo {
         monitor.olvidarRegion(idRegion);
         difundir(new Mensaje(TipoMensaje.REGION_CAIDA, COORDINADOR, null, reloj.getDiaActual())
                 .con("region", idRegion));
+        difundirRegiones();
         reloj.despertar();
+    }
+
+    // Las regiones sin vecinas fijas migran a cualquiera de esta lista.
+    private void difundirRegiones() {
+        difundir(new Mensaje(TipoMensaje.REGIONES, COORDINADOR, null, reloj.getDiaActual())
+                .con("regiones", new ArrayList<>(regionesActivas())));
     }
 
     public synchronized void esperarRegiones() {

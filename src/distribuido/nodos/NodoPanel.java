@@ -1,6 +1,5 @@
 package distribuido.nodos;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,13 +26,8 @@ public class NodoPanel extends Nodo {
 
     @Override
     public void run() {
-        ConexionTCP coordinador = new ConexionTCP(host, puerto);
-        try {
-            coordinador.conectar();
-        } catch (IOException e) {
-            log("No pude conectarme al coordinador en " + host + ":" + puerto + " (" + e.getMessage() + ")");
-            return;
-        }
+        ConexionTCP coordinador = conectarAlCoordinador();
+        if (coordinador == null) return;
         conexiones.put(COORDINADOR, coordinador);
         coordinador.enviar(new Mensaje(TipoMensaje.REGISTRO, id, COORDINADOR, 0).con("rol", "PANEL"));
         log("Conectado al coordinador");
@@ -45,6 +39,11 @@ public class NodoPanel extends Nodo {
     public void procesarMensaje(Mensaje m) {
         switch (m.getTipo()) {
             case STATS -> actualizarVista(m);
+            case RECHAZADO -> {
+                log("El coordinador rechazó el panel: " + m.getTexto("motivo"));
+                activo = false;
+                conexiones.get(COORDINADOR).cerrar();
+            }
             case REGION_CAIDA -> {
                 VentanaRegion v = ventanas.get(m.getTexto("region"));
                 if (v != null) v.marcarCaida();
@@ -92,6 +91,17 @@ public class NodoPanel extends Nodo {
     public static void main(String[] args) {
         String host = args.length > 0 ? args[0] : "localhost";
         int puerto = args.length > 1 ? Integer.parseInt(args[1]) : 5000;
-        new NodoPanel("PANEL-" + ProcessHandle.current().pid(), host, puerto).run();
+        new NodoPanel(idUnico(), host, puerto).run();
+    }
+
+    // Cada computadora puede abrir su panel: el nombre no debe repetirse en el coordinador.
+    public static String idUnico() {
+        String equipo;
+        try {
+            equipo = java.net.InetAddress.getLocalHost().getHostName();
+        } catch (java.io.IOException e) {
+            equipo = "equipo";
+        }
+        return "PANEL-" + equipo + "-" + ProcessHandle.current().pid();
     }
 }

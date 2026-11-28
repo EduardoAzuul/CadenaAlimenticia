@@ -1,6 +1,6 @@
 package distribuido.nodos;
 
-import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +26,8 @@ public class NodoRegion extends Nodo {
     private final ProtocoloMigracion migracion;
     private final ConfigRegion config;
     private volatile int tickActual = 0;
+    // Sin vecinas en la configuración = todas las demás regiones activas (las avisa el coordinador).
+    private final boolean vecinasAutomaticas;
 
     // Un solo hilo procesa los días en orden; el hilo lector queda libre para la red.
     private final ExecutorService hiloDias = Executors.newSingleThreadExecutor();
@@ -46,23 +48,23 @@ public class NodoRegion extends Nodo {
                 config.nutrientesIniciales(),
                 Map.of(Especie.HERBIVORO, config.nidosHerbivoros(), Especie.DEPREDADOR, config.nidosDepredadores()),
                 config.capacidadCadaveres());
-        this.region.getVecinas().addAll(vecinos);
+        this.vecinasAutomaticas = vecinos.isEmpty();
+        this.region.setVecinas(vecinos);
         this.migracion = new ProtocoloMigracion(id, region, this::enviar, () -> tickActual);
         this.region.setPuertaMigracion(migracion);
     }
 
     @Override
     public void run() {
-        ConexionTCP coordinador = new ConexionTCP(host, puerto);
-        try {
-            coordinador.conectar();
-        } catch (IOException e) {
-            log("No pude conectarme al coordinador en " + host + ":" + puerto + " (" + e.getMessage() + ")");
+        ConexionTCP coordinador = conectarAlCoordinador();
+        if (coordinador == null) {
+            detener();
             return;
         }
         conexiones.put(COORDINADOR, coordinador);
         enviar(new Mensaje(TipoMensaje.REGISTRO, id, COORDINADOR, 0).con("rol", "REGION"));
-        log("Conectada. Vecinas: " + region.getVecinas());
+        log("Conectada a " + coordinador + ". Vecinas: "
+                + (vecinasAutomaticas ? "todas las regiones activas" : region.getVecinas()));
 
         poblar();
         hiloLatidos.scheduleAtFixedRate(this::enviarHeartbeat, 0, HEARTBEAT_MS, TimeUnit.MILLISECONDS);
@@ -93,6 +95,18 @@ public class NodoRegion extends Nodo {
                 migracion.regionCaida(m.getTexto("region"));
             }
             case REGISTRO -> migracion.regionRecuperada(m.getTexto("region"));
+            case REGIONES -> {
+                if (vecinasAutomaticas) {
+                    List<String> otras = new ArrayList<>(m.getListaTextos("regiones"));
+                    otras.remove(id);
+                    region.setVecinas(otras);
+                }
+            }
+            case RECHAZADO -> {
+                log("El coordinador rechazó la región: " + m.getTexto("motivo"));
+                activo = false;
+                conexiones.get(COORDINADOR).cerrar();
+            }
             case CONFIGURACION -> {
                 if (m.getMapa("tasasReproduccion") instanceof Map<?, ?> tasas) {
                     region.setTasasReproduccion(TasasReproduccion.desdeMapa(tasas));

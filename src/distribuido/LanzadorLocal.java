@@ -7,10 +7,14 @@ import distribuido.nodos.NodoCoordinador;
 import distribuido.nodos.NodoPanel;
 import distribuido.nodos.NodoRegion;
 
-// Arranca todo en una sola JVM (igual se comunican por TCP).
-// Para correrlo de verdad distribuido, lanza cada nodo con su propio main.
+// Arranca nodos dentro de esta JVM (igual se comunican por TCP).
+//   lanzar          todo en esta computadora (coordinador, panel y regiones)
+//   crearSimulacion esta computadora es el coordinador; además espera regiones de otras computadoras
+//   unirse          esta computadora solo pone sus regiones (y su panel) en la simulación de otra
+// También se puede lanzar cada nodo con su propio main (NodoCoordinador, NodoRegion, NodoPanel).
 public class LanzadorLocal {
 
+    // vecinas vacía = todas las demás regiones activas (las avisa el coordinador).
     public record DefinicionRegion(String nombre, List<String> vecinas, ConfigRegion config) {}
 
     public static void main(String[] args) throws InterruptedException {
@@ -23,14 +27,28 @@ public class LanzadorLocal {
     // Bloquea unos cientos de ms mientras arrancan los nodos: no llamarlo desde el hilo de Swing.
     public static void lanzar(int puerto, int dias, long pausaMs, boolean conPanel, TasasReproduccion tasas,
                               List<DefinicionRegion> regiones) throws InterruptedException {
-        hilo("coordinador", new NodoCoordinador(puerto, dias, pausaMs, regiones.size(), tasas));
+        crearSimulacion(puerto, dias, pausaMs, conPanel, tasas, regiones, 0);
+    }
+
+    // El Reloj no arranca hasta que estén conectadas las regiones locales más las remotas.
+    public static void crearSimulacion(int puerto, int dias, long pausaMs, boolean conPanel, TasasReproduccion tasas,
+                                       List<DefinicionRegion> regiones, int regionesRemotas)
+            throws InterruptedException {
+        int total = regiones.size() + regionesRemotas;
+        hilo("coordinador", new NodoCoordinador(puerto, dias, pausaMs, total, tasas));
         Thread.sleep(300);
+        unirse("localhost", puerto, conPanel, regiones);
+    }
+
+    // Se conecta al coordinador de otra computadora. Los días, la pausa y las tasas los decide él.
+    public static void unirse(String host, int puerto, boolean conPanel, List<DefinicionRegion> regiones)
+            throws InterruptedException {
         if (conPanel) {
-            hilo("panel", new NodoPanel("PANEL", "localhost", puerto));
+            hilo("panel", new NodoPanel(NodoPanel.idUnico(), host, puerto));
             Thread.sleep(300);
         }
         for (DefinicionRegion r : regiones) {
-            hilo(r.nombre(), new NodoRegion(r.nombre(), "localhost", puerto, r.vecinas(), r.config()));
+            hilo(r.nombre(), new NodoRegion(r.nombre(), host, puerto, r.vecinas(), r.config()));
         }
     }
 
