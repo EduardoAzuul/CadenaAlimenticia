@@ -10,6 +10,7 @@ import modelo.Especie;
 import visual.HistorialSimulacion;
 import visual.VentanaRegion;
 import visual.VentanaResultados;
+import visual.VentanaTotales;
 
 // Solo mira: recibe los STATS que reenvía el coordinador y abre una ventana por región.
 // No interviene en la simulación.
@@ -19,6 +20,7 @@ public class NodoPanel extends Nodo {
     private final Map<String, Map<Especie, Integer>> poblacionesPorRegion = new ConcurrentHashMap<>();
     private final Map<String, VentanaRegion> ventanas = new ConcurrentHashMap<>();
     private final HistorialSimulacion historial = new HistorialSimulacion();
+    private final VentanaTotales totales = new VentanaTotales(); // general: todas las regiones
 
     public NodoPanel(String id, String host, int puerto) {
         super(id, host, puerto);
@@ -47,6 +49,7 @@ public class NodoPanel extends Nodo {
             case REGION_CAIDA -> {
                 VentanaRegion v = ventanas.get(m.getTexto("region"));
                 if (v != null) v.marcarCaida();
+                totales.marcarCaida(m.getTexto("region"));
             }
             case FIN -> {
                 log("Fin de la simulación: abriendo resultados (las ventanas se quedan abiertas)");
@@ -82,6 +85,10 @@ public class NodoPanel extends Nodo {
         ventana.actualizarDia(stats.getAnimales(), stats.getAgentes(), stats.getCadaveres(),
                 stats.getEventos(), pausaMs);
         ventana.actualizarTabla(stats.getTabla(), stats.getDia());
+        if (stats.getTabla() != null) {
+            totales.actualizar(region, stats.getTabla(), stats.getDia());
+            totales.mostrar();
+        }
     }
 
     public void mostrar() {
