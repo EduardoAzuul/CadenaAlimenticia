@@ -1,0 +1,78 @@
+flowchart TD
+    subgraph RELOJ ["Pool: Coordinador / Reloj Distribuido"]
+        R1([Inicio de Tick]) --> R2[Emitir mensaje TICK numerado a Nodos]
+        R2 --> R3{¿Recibidos mensajes TICK_DONE de todas las regiones?}
+        R3 -- No (Esperar nodos) --> R3
+        R3 -- Sí (Barrera de Sincronización) --> R4[Avanzar a Siguiente Época] --> R1
+    end
+
+    subgraph PLANTA ["Pool: Agente Planta"]
+        P1([Inicio Ciclo Vida]) --> P2[Absorber Nutriente del Suelo Búfer N4]
+        P2 --> P3{¿Timeout agotado / Sin nutrientes?}
+        P3 -- Sí --> P4[Muerte por Falta de Nutrientes] --> P5[(Depositar Resto en Búfer N3)] --> P6([Fin Hilo Planta])
+        P3 -- No --> P7[Fotosíntesis y Crecimiento fuera de Sección Crítica]
+        P7 --> P8[Depositar Pasto en Búfer Pradera N1]
+        P8 --> P9{¿Búfer Pradera Lleno?}
+        P9 -- Sí (Bloqueo / Espera) --> P8
+        P9 -- No --> P1
+    end
+
+    subgraph HERBIVORO ["Pool: Agente Herbívoro"]
+        H1([Inicio Ciclo Vida]) --> H2[Envejecer: edad++]
+        H2 --> H3{¿Estado vivo == false?}
+        H3 -- Sí (Cazado por Depredador) --> H4([Fin Hilo Herbívoro])
+        H3 -- No --> H5{¿edad >= edadMax O energía <= 0?}
+        H5 -- Sí (Muerte Hambre/Vejez) --> H6[Muerte por Hambre o Vejez] --> H7[(Depositar Cadáver en Búfer Restos N3)] --> H8[Actualizar Estadísticas Globales] --> H4
+        H5 -- No --> H9[Comer Pasto del Búfer Pradera N1]
+        H9 --> H10[Beber en Abrevadero Semaphore: 1]
+        H10 --> H11{¿edad >= edadMadurez Y Energía suficiente?}
+        H11 -- Sí --> H12[Entrar a Zona de Apareamiento Herbívoros]
+        H12 --> H13{¿Es 1.º o 2.º en llegar?}
+        H13 -- 1.º Agente --> H14[Esperar Pareja con Timeout]
+        H13 -- 2.º Agente --> H15[Despertar 1.º + Instanciar Nuevo Hilo Herbívoro]
+        H14 --> H16[Gastar Energía del Ciclo]
+        H15 --> H16
+        H11 -- No --> H16
+        H16 --> H17{¿Solicitud de Migración a otra Región?}
+        H17 -- Sí --> H18[[Subproceso: Protocolo de Migración 2 Fases]]
+        H17 -- No --> H1
+        H18 --> H1
+    end
+
+    subgraph DEPREDADOR ["Pool: Agente Depredador"]
+        D1([Inicio Ciclo Vida]) --> D2[Envejecer: edad++]
+        D2 --> D3{¿edad >= edadMax O energía <= 0?}
+        D3 -- Sí (Muerte Hambre/Vejez) --> D4[Muerte por Hambre o Vejez] --> D5[(Depositar Cadáver en Búfer Restos N3)] --> D6[Liberar Plaza de Territorio Signal] --> D7[Actualizar Estadísticas] --> D8([Fin Hilo Depredador])
+        D3 -- No --> D9[Rastrear Presa en Manada]
+        D9 --> D10{¿tryLock en Presa Exitoso Y Caza Lograda?}
+        D10 -- Sí --> D11[Marcar presa.vivo = false] --> D12[Comer y Recuperar Energía] --> D13[(Depositar Restos de Presa en N3)] --> D14[Reportar Caza a Buzón de Observador]
+        D10 -- No (Fallo Caza / Lock Ocupado) --> D15[Gastar Energía de Intento]
+        D12 --> D16[Beber en Abrevadero Semaphore: 1]
+        D15 --> D16
+        D16 --> D17{¿edad >= edadMadurez Y Energía OK?}
+        D17 -- Sí --> D18[Zona Apareamiento Depredadores] --> D19{¿tryAcquire Territorio Exitoso?}
+        D19 -- Sí --> D20[Instanciar Nuevo Hilo Depredador]
+        D19 -- No --> D21[Reproducción Fallida por Límite de Capacidad]
+        D20 --> D22[Gastar Energía del Ciclo]
+        D21 --> D22
+        D17 -- No --> D22
+        D22 --> D1
+    end
+
+    subgraph DESCOMPONEDOR ["Pool: Agente Descomponedor"]
+        S1([Inicio Ciclo Vida]) --> S2[Tomar Restos / Cadáveres del Búfer N3]
+        S2 --> S3{¿Búfer Restos Vacío?}
+        S3 -- Sí (Espera Bloqueante) --> S2
+        S3 -- No --> S4[Descomponer Materia Orgánica fuera de Sección Crítica]
+        S4 --> S5[Depositar Nutrientes en Búfer Suelo N4]
+        S5 --> S1
+    end
+
+    subgraph OBSERVADOR ["Pool: Agente Observador / Monitor"]
+        O1([Escucha Continua]) --> O2[Leer Buzón de Cazas y Métricas de Nodos]
+        O2 --> O3[Consolidar Estadísticas de Población y Nutrientes]
+        O3 --> O4{¿Detección de Extinción / Evento Crítico?}
+        O4 -- Sí --> O5[Registrar Bitácora Exclusiva y Notificar Panel UI]
+        O4 -- No --> O1
+        O5 --> O1
+    end

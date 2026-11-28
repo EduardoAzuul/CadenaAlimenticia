@@ -1,0 +1,670 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="bpmn1" name="Página-1">
+    <mxGraphModel dx="2449" dy="1146" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Participant_Reloj" parent="1" style="swimlane;horizontal=0;startSize=30;html=1;whiteSpace=wrap;collapsible=0;" value="Pool: Coordinador / Reloj Distribuido" vertex="1">
+          <mxGeometry height="440" width="316" x="180" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="StartEvent_Reloj" parent="Participant_Reloj" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=general;" value="Inicio Reloj" vertex="1">
+          <mxGeometry height="36" width="36" x="54" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_R1" parent="Participant_Reloj" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Inicio de Tick" vertex="1">
+          <mxGeometry height="60" width="120" x="141" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_R2" parent="Participant_Reloj" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Emitir mensaje TICK numerado a Nodos" vertex="1">
+          <mxGeometry height="60" width="120" x="141" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_R3" parent="Participant_Reloj" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=left;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=right;labelPerimeter=1;" value="¿TICK_DONE de todas las regiones?" vertex="1">
+          <mxGeometry height="70" width="70" x="166" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_R4" parent="Participant_Reloj" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Avanzar a Siguiente Época" vertex="1">
+          <mxGeometry height="60" width="120" x="141" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-1" parent="Participant_Reloj" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="134" y="133" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-2" parent="Participant_Reloj" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="134" y="353" as="geometry" />
+        </mxCell>
+        <mxCell id="Participant_Planta" parent="1" style="swimlane;horizontal=0;startSize=30;html=1;whiteSpace=wrap;collapsible=0;" value="Pool: Agente Planta" vertex="1">
+          <mxGeometry height="659" width="540" x="300" y="642" as="geometry" />
+        </mxCell>
+        <mxCell id="StartEvent_Planta" parent="Participant_Planta" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=general;" value="Inicio Planta" vertex="1">
+          <mxGeometry height="36" width="36" x="50" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_P1" parent="Participant_Planta" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Inicio Ciclo Vida" vertex="1">
+          <mxGeometry height="60" width="120" x="150" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_P2" parent="Participant_Planta" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Absorber Nutriente del Suelo Búfer N4" vertex="1">
+          <mxGeometry height="60" width="120" x="150" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_P3" parent="Participant_Planta" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;" value="¿Timeout agotado / Sin nutrientes?" vertex="1">
+          <mxGeometry height="50" width="50" x="185" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_P4" parent="Participant_Planta" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Muerte por Falta de Nutrientes" vertex="1">
+          <mxGeometry height="60" width="120" x="50" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_P5" parent="Participant_Planta" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Depositar Resto en Búfer N3" vertex="1">
+          <mxGeometry height="60" width="120" x="50" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="EndEvent_P6" parent="Participant_Planta" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=left;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=end;symbol=general;labelPosition=right;labelPerimeter=1;" value="Fin Hilo Planta" vertex="1">
+          <mxGeometry height="36" width="36" x="92" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_P7" parent="Participant_Planta" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Fotosíntesis y Crecimiento fuera de Sección Crítica" vertex="1">
+          <mxGeometry height="60" width="120" x="310" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_P8" parent="Participant_Planta" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Depositar Pasto en Búfer Pradera N1" vertex="1">
+          <mxGeometry height="60" width="120" x="310" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_P9" parent="Participant_Planta" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=left;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=right;labelPerimeter=1;" value="¿Búfer Pradera Lleno?" vertex="1">
+          <mxGeometry height="50" width="50" x="345" y="549" as="geometry" />
+        </mxCell>
+        <mxCell id="Participant_Herbivoro" parent="1" style="swimlane;horizontal=0;startSize=30;html=1;whiteSpace=wrap;collapsible=0;" value="Pool: Agente Herbívoro" vertex="1">
+          <mxGeometry height="1062" width="760" x="878" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="StartEvent_Her" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=general;" value="Inicio Herbívoro" vertex="1">
+          <mxGeometry height="36" width="36" x="49" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H1" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Inicio Ciclo Vida" vertex="1">
+          <mxGeometry height="60" width="120" x="149" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H2" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Envejecer y gasta energía" vertex="1">
+          <mxGeometry height="60" width="120" x="149" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_H3" parent="Participant_Herbivoro" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=right;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=left;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="50" width="50" x="184" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H6" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Muerte por Hambre o Vejez" vertex="1">
+          <mxGeometry height="60" width="120" x="49" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H7" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Depositar Cadáver en Búfer Restos N3" vertex="1">
+          <mxGeometry height="60" width="120" x="49" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H8" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Actualizar Estadísticas Globales" vertex="1">
+          <mxGeometry height="60" width="120" x="49" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H9" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Comer Pasto del Búfer Pradera N1" vertex="1">
+          <mxGeometry height="60" width="120" x="392" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H10" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Beber en Abrevadero Semaphore: 1" vertex="1">
+          <mxGeometry height="60" width="120" x="392" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_H11" parent="Participant_Herbivoro" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=center;labelPerimeter=1;" value="¿Edad y Energía suficiente para reproducción?" vertex="1">
+          <mxGeometry height="50" width="50" x="427" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H12" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Entrar a Zona de Apareamiento Herbívoros" vertex="1">
+          <mxGeometry height="60" width="120" x="309" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_H13" parent="Participant_Herbivoro" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=left;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=right;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="50" width="50" x="344" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H14" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Esperar Pareja con Timeout" vertex="1">
+          <mxGeometry height="60" width="120" x="233" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H15" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Despertar 1.º + Instanciar Nuevo Hilo Herbívoro" vertex="1">
+          <mxGeometry height="60" width="120" x="392" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_H16" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Gastar Energía del Ciclo" vertex="1">
+          <mxGeometry height="60" width="120" x="311" y="890" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H5_H6" edge="1" parent="Participant_Herbivoro" source="Gateway_H3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H6" value="Muere de&lt;div&gt;hambre o vejez&lt;/div&gt;">
+          <mxGeometry relative="1" x="-0.3628" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="122" y="275" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H5_H9" edge="1" parent="Participant_Herbivoro" source="Gateway_H3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H9" value="Sigue vivo">
+          <mxGeometry relative="1" x="-0.3179" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="222" y="456.9999999999998" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EndEvent_H4" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=end;symbol=general;labelPosition=center;labelPerimeter=1;" value="Fin Hilo Herbívoro" vertex="1">
+          <mxGeometry height="36" width="36" x="91" y="950" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H8_H4" edge="1" parent="Participant_Herbivoro" source="Task_H8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="EndEvent_H4" value="">
+          <mxGeometry relative="1" x="0.2427" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H3_H4" edge="1" parent="Participant_Herbivoro" source="Gateway_H3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="EndEvent_H4" value="Muere cazado por depredador">
+          <mxGeometry relative="1" x="-0.584" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="209" y="968" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-19" parent="Participant_Herbivoro" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Se decide&lt;div&gt;&amp;nbsp;si migra o no&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="311" y="986" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-20" edge="1" parent="Participant_Herbivoro" source="eYpGaonDaYKKrT4m7n6c-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="Task_H1">
+          <mxGeometry relative="1" x="-0.4679" as="geometry">
+            <Array as="points">
+              <mxPoint x="652" y="1010" />
+              <mxPoint x="652" y="58" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-22" edge="1" parent="Participant_Herbivoro" source="Task_H16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="eYpGaonDaYKKrT4m7n6c-19" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="371" y="950" as="sourcePoint" />
+            <mxPoint x="369" y="1300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-24" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="382" y="239" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-25" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="382" y="363" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-26" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="222" y="784" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-27" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="39" y="633" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-28" parent="Participant_Herbivoro" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="39" y="744" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_Start_H1" edge="1" parent="Participant_Herbivoro" source="StartEvent_Her" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="Task_H1" value="">
+          <mxGeometry relative="1" x="0.3767" as="geometry">
+            <mxPoint x="149" y="32" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Participant_Depredador" parent="1" style="swimlane;horizontal=0;startSize=30;html=1;whiteSpace=wrap;collapsible=0;" value="Pool: Agente Depredador" vertex="1">
+          <mxGeometry height="1490" width="630" x="1670" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="StartEvent_Dep" parent="Participant_Depredador" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=general;" value="Inicio Depredador" vertex="1">
+          <mxGeometry height="36" width="36" x="70" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D1" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Inicio Ciclo Vida" vertex="1">
+          <mxGeometry height="60" width="120" x="170" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D2" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Envejece y gasta energía" vertex="1">
+          <mxGeometry height="60" width="120" x="170" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_D3" parent="Participant_Depredador" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;" value="" vertex="1">
+          <mxGeometry height="50" width="50" x="205" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D4" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Muerte por Hambre o Vejez" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D5" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Depositar Cadáver en Búfer Restos N3" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D6" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Liberar Plaza de Territorio Signal" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D7" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Actualizar Estadísticas" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="EndEvent_D8" parent="Participant_Depredador" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=end;symbol=general;" value="Fin Hilo Depredador" vertex="1">
+          <mxGeometry height="36" width="36" x="112" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D9" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Rastrear Presa" vertex="1">
+          <mxGeometry height="60" width="120" x="330" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_D17" parent="Participant_Depredador" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=center;labelPerimeter=1;" value="&lt;font style=&quot;font-size: 13px;&quot;&gt;¿&lt;/font&gt;&lt;span style=&quot;font-size: 13px; background-color: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Edad y Energía suficiente para reproducción?&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="50" x="380" y="972" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D18" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Zona Apareamiento Depredadores" vertex="1">
+          <mxGeometry height="60" width="120" x="148" y="967" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_D19" parent="Participant_Depredador" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=right;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=left;labelPerimeter=1;" value="¿Hay espacio para reproducirse?" vertex="1">
+          <mxGeometry height="50" width="50" x="180" y="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D20" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Instanciar Nuevo Hilo Depredador" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D21" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Reproducción Fallida por Límite de Capacidad" vertex="1">
+          <mxGeometry height="60" width="120" x="290" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D22" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Gastar Energía del Ciclo" vertex="1">
+          <mxGeometry height="60" width="120" x="290" y="1302" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D22_D1" edge="1" parent="Participant_Depredador" source="Task_D22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="Task_D1" value="">
+          <mxGeometry relative="1" x="-0.3767" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="1330" />
+              <mxPoint x="600" y="58" />
+            </Array>
+            <mxPoint x="370" y="90" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_Start_D1" edge="1" parent="Participant_Depredador" source="StartEvent_Dep" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="Task_D1" value="">
+          <mxGeometry relative="1" x="-0.3333" as="geometry">
+            <mxPoint x="170" y="58" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D1_D2" edge="1" parent="Participant_Depredador" source="Task_D1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="Task_D2" value="">
+          <mxGeometry relative="1" x="0.381" as="geometry">
+            <mxPoint x="230" y="88" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Gateway_D10" parent="Participant_Depredador" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;" value="" vertex="1">
+          <mxGeometry height="50" width="50" x="365" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D11" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Mata a la presa" vertex="1">
+          <mxGeometry height="60" width="120" x="230" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D12" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Comer y Recuperar Energía" vertex="1">
+          <mxGeometry height="60" width="120" x="230" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D13" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Depositar Restos de Presa en N3" vertex="1">
+          <mxGeometry height="60" width="120" x="230" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D14" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Reportar Caza a Buzón de Observador" vertex="1">
+          <mxGeometry height="60" width="120" x="230" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D15" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Gastar Energía de Intento" vertex="1">
+          <mxGeometry height="60" width="120" x="460" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_D16" parent="Participant_Depredador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Beber en Abrevadero Semaphore: 1" vertex="1">
+          <mxGeometry height="60" width="120" x="345" y="890" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D10_D11" edge="1" parent="Participant_Depredador" source="Gateway_D10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D11" value="Caza exitosa">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="365" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D10_D15" edge="1" parent="Participant_Depredador" source="Gateway_D10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D15" value="Falla la caza">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="365" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D11_D12" edge="1" parent="Participant_Depredador" source="Task_D11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D12" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D12_D13" edge="1" parent="Participant_Depredador" source="Task_D12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D13" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D13_D14" edge="1" parent="Participant_Depredador" source="Task_D13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D14" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D14_D16" edge="1" parent="Participant_Depredador" source="Task_D14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="920" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D15_D16" edge="1" parent="Participant_Depredador" source="Task_D15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="920" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D18_D19" edge="1" parent="Participant_Depredador" source="Task_D18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="Gateway_D19" value="">
+          <mxGeometry relative="1" x="-0.3103" as="geometry">
+            <Array as="points">
+              <mxPoint x="205" y="1060" />
+              <mxPoint x="205" y="1060" />
+            </Array>
+            <mxPoint x="190" y="1050" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-34" parent="Participant_Depredador" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="219.5" y="667" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-41" edge="1" parent="Participant_Depredador" source="Gateway_D19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.375;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;" target="Task_D20" value="Si">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Participant_Descomponedor" parent="1" style="swimlane;horizontal=0;startSize=30;html=1;whiteSpace=wrap;collapsible=0;" value="Pool: Agente Descomponedor" vertex="1">
+          <mxGeometry height="560" width="315" x="-60" y="642" as="geometry" />
+        </mxCell>
+        <mxCell id="StartEvent_Desc" parent="Participant_Descomponedor" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=general;" value="Inicio Descomponedor" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_S1" parent="Participant_Descomponedor" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Inicio Ciclo Vida" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="28" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_S2" parent="Participant_Descomponedor" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Tomar Restos / Cadáveres del Búfer N3" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_S3" parent="Participant_Descomponedor" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=left;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=right;labelPerimeter=1;" value="¿Búfer Restos Vacío?" vertex="1">
+          <mxGeometry height="50" width="50" x="195" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_S4" parent="Participant_Descomponedor" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Descomponer Materia Orgánica fuera de Sección Crítica" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_S5" parent="Participant_Descomponedor" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Depositar Nutrientes en Búfer Suelo N4" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-10" parent="Participant_Descomponedor" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="150" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="Participant_Observador" parent="1" style="swimlane;horizontal=0;startSize=30;html=1;whiteSpace=wrap;collapsible=0;" value="Pool: Agente Observador / Monitor" vertex="1">
+          <mxGeometry height="530" width="316" x="524" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="StartEvent_Obs" parent="Participant_Observador" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.shape;html=1;whiteSpace=wrap;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=general;labelPosition=center;labelPerimeter=1;" value="Inicio Observador" vertex="1">
+          <mxGeometry height="36" width="36" x="46" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_O1" parent="Participant_Observador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Escucha Continua" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="17" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_O2" parent="Participant_Observador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Cuenta las poblaciones y genera estadísticas" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="Gateway_O4" parent="Participant_Observador" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;whiteSpace=wrap;verticalLabelPosition=middle;labelBackgroundColor=#ffffff;verticalAlign=middle;align=left;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=exclusiveGw;labelPosition=right;labelPerimeter=1;" value="¿Detección de Extinción / Evento Crítico?" vertex="1">
+          <mxGeometry height="50" width="50" x="195" y="349" as="geometry" />
+        </mxCell>
+        <mxCell id="Task_O5" parent="Participant_Observador" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;" value="Registrar Bitácora y Notificar Panel UI" vertex="1">
+          <mxGeometry height="60" width="120" x="160" y="459" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-8" parent="Participant_Observador" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="152" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_O3_O4" edge="1" parent="Participant_Observador" source="Task_O2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="Gateway_O4" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="220" y="299" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_Start_R1" edge="1" parent="1" source="StartEvent_Reloj" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_R1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_R1_R2" edge="1" parent="1" source="Task_R1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_R2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_R2_R3" edge="1" parent="1" source="Task_R2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_R3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_R3_R4" edge="1" parent="1" source="Gateway_R3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_R4" value="Sí">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_R3_R3" edge="1" parent="1" source="Gateway_R3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;innerLoopWaypoints=1;labelPosition=center;verticalLabelPosition=middle;align=center;verticalAlign=middle;" target="Gateway_R3" value="No">
+          <mxGeometry relative="1" x="-0.0909" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="331" y="330" />
+              <mxPoint x="331" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_R4_R1" edge="1" parent="1" source="Task_R4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_R1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="274" y="470" />
+              <mxPoint x="274" y="138" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_Start_P1" edge="1" parent="1" source="StartEvent_Planta" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P1_P2" edge="1" parent="1" source="Task_P1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P2_P3" edge="1" parent="1" source="Task_P2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_P3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P3_P4" edge="1" parent="1" source="Gateway_P3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P4" value="Sí">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="917" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_P3_P7" edge="1" parent="1" source="Gateway_P3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P7" value="No">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="670" y="917" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_P4_P5" edge="1" parent="1" source="Task_P4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P5_P6" edge="1" parent="1" source="Task_P5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="EndEvent_P6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P7_P8" edge="1" parent="1" source="Task_P7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P8_P9" edge="1" parent="1" source="Task_P8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_P9" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_P9_P8" edge="1" parent="1" source="Gateway_P9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;align=right;labelPosition=left;verticalLabelPosition=middle;verticalAlign=middle;" target="Task_P8" value="Sí&amp;nbsp;&lt;div&gt;(Bloqueo / Espera)&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="1221" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_P9_P1" edge="1" parent="1" source="Gateway_P9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_P1" value="No">
+          <mxGeometry relative="1" x="-0.785" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="790" y="1247" />
+              <mxPoint x="790" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H1_H2" edge="1" parent="1" source="Task_H1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H2_H3" edge="1" parent="1" source="Task_H2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_H3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H6_H7" edge="1" parent="1" source="Task_H6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H7_H8" edge="1" parent="1" source="Task_H7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H9_H10" edge="1" parent="1" source="Task_H9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H10_H11" edge="1" parent="1" source="Task_H10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_H11" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H11_H12" edge="1" parent="1" source="Gateway_H11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H12" value="Sí">
+          <mxGeometry relative="1" x="0.1106" as="geometry">
+            <Array as="points">
+              <mxPoint x="1247" y="585" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H11_H16" edge="1" parent="1" source="Gateway_H11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H16" value="No">
+          <mxGeometry relative="1" x="-0.8502" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1490" y="585" />
+              <mxPoint x="1490" y="1030" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H12_H13" edge="1" parent="1" source="Task_H12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_H13" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_H13_H14" edge="1" parent="1" source="Gateway_H13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H14" value="1.º Agente">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="815" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H13_H15" edge="1" parent="1" source="Gateway_H13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H15" value="2.º Agente">
+          <mxGeometry relative="1" x="0.0265" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1330" y="815" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H14_H16" edge="1" parent="1" source="Task_H14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1171" y="1000" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_H15_H16" edge="1" parent="1" source="Task_H15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_H16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1330" y="1000" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D2_D3" edge="1" parent="1" source="Task_D2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_D3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D3_D4" edge="1" parent="1" source="Gateway_D3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D4" value="Muere de&lt;div&gt;hambre o vejez&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1800" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D3_D9" edge="1" parent="1" source="Gateway_D3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D9" value="Sigue vivo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2060" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D4_D5" edge="1" parent="1" source="Task_D4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D5_D6" edge="1" parent="1" source="Task_D5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D6_D7" edge="1" parent="1" source="Task_D6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D7_D8" edge="1" parent="1" source="Task_D7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="EndEvent_D8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D9_D10" edge="1" parent="1" source="Task_D9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_D10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D16_D17" edge="1" parent="1" source="Task_D16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_D17" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D17_D18" edge="1" parent="1" source="Gateway_D17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D18" value="Sí">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_D19_D21" edge="1" parent="1" source="Gateway_D19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D21" value="No">
+          <mxGeometry relative="1" x="-0.7975" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D20_D22" edge="1" parent="1" source="Task_D20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D22" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1880" y="1412" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_D21_D22" edge="1" parent="1" source="Task_D21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_D22" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_Start_S1" edge="1" parent="1" source="StartEvent_Desc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_S1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_S1_S2" edge="1" parent="1" source="Task_S1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_S2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_S2_S3" edge="1" parent="1" source="Task_S2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Gateway_S3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_S3_S2" edge="1" parent="1" source="Gateway_S3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;align=right;" target="Task_S2" value="Sí&amp;nbsp;&lt;div&gt;(Espera&amp;nbsp;&lt;/div&gt;&lt;div&gt;Bloqueante)&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="110" y="917" />
+              <mxPoint x="110" y="812" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_S3_S4" edge="1" parent="1" source="Gateway_S3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_S4" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_S4_S5" edge="1" parent="1" source="Task_S4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_S5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_S5_S1" edge="1" parent="1" source="Task_S5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_S1" value="">
+          <mxGeometry relative="1" x="0.0369" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="1142" />
+              <mxPoint x="40" y="790" />
+              <mxPoint x="70" y="790" />
+              <mxPoint x="70" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_Start_O1" edge="1" parent="1" source="StartEvent_Obs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_O1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="670" y="109" />
+              <mxPoint x="670" y="109" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_O1_O2" edge="1" parent="1" source="Task_O1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_O2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Flow_O4_O5" edge="1" parent="1" source="Gateway_O4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_O5" value="Sí">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_O4_O1" edge="1" parent="1" source="Gateway_O4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_O1" value="No">
+          <mxGeometry relative="1" x="0.0048" as="geometry">
+            <Array as="points">
+              <mxPoint x="654" y="454" />
+              <mxPoint x="654" y="129" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Flow_O5_O1" edge="1" parent="1" source="Task_O5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;jettySize=auto;orthogonalLoop=1;" target="Task_O1" value="">
+          <mxGeometry relative="1" x="-0.0526" as="geometry">
+            <Array as="points">
+              <mxPoint x="624" y="569" />
+              <mxPoint x="624" y="119" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-11" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="89" y="1108" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-12" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="440" y="774" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-13" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="338" y="1104" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-14" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="599" y="1105" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-33" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="1989" y="326" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-35" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="1890" y="857" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-36" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="2005" y="967" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-37" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="1729" y="546" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-38" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="1729" y="657" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-39" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="1730" y="767" as="geometry" />
+        </mxCell>
+        <mxCell id="eYpGaonDaYKKrT4m7n6c-42" parent="1" style="points=[[0.145,0.145,0],[0.5,0,0],[0.855,0.145,0],[1,0.5,0],[0.855,0.855,0],[0.5,1,0],[0.145,0.855,0],[0,0.5,0]];shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;align=center;perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline=standard;symbol=timer;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="1809" y="1045" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
