@@ -165,6 +165,7 @@ public class NodoRegion extends Nodo {
                 .conCadaveres(region.fotoCadaveres())
                 .conEventos(region.fotoEventos())
                 .conTabla(region.fotoTabla())
+                .conBuferes(region.fotoBuferes())
                 .con("llegaron", llegaron));
     }
 

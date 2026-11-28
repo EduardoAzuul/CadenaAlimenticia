@@ -32,6 +32,9 @@ public abstract class Animal extends Agente {
 
     public Actividad getActividad() { return actividad; }
 
+    // ¿Alguien está dentro de la sección crítica de su estado (lo están cazando o migra)?
+    public boolean estadoBloqueado() { return lockEstado.isLocked(); }
+
     public int getNidoReproduccion() {
         return actividad == Actividad.REPRODUCE ? nidoReproduccion : -1;
     }

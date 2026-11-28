@@ -120,6 +120,7 @@ public class PanelEcosistema extends JPanel {
     private List<Impacto> dibujados = new ArrayList<>();
     private List<Impacto> dibujando = new ArrayList<>();
     private Integer seleccionado = null;
+    private Set<Integer> resaltados = Set.of(); // los de un búfer elegido en la tabla de búferes
     private IntConsumer alSeleccionar = id -> { };            // id, o -1 si se quitó la selección
     private IntFunction<String> descripcion = id -> null;     // texto del tooltip (lo da la tabla)
 
@@ -159,6 +160,12 @@ public class PanelEcosistema extends JPanel {
         repaint();
     }
 
+    // Anillo azul alrededor de cada uno (los agentes de un búfer o sección crítica).
+    public void setResaltados(Set<Integer> ids) {
+        resaltados = Set.copyOf(ids);
+        repaint();
+    }
+
     @Override
     public String getToolTipText(MouseEvent e) {
         Impacto i = impactoEn(e.getX(), e.getY());
@@ -191,6 +198,21 @@ public class PanelEcosistema extends JPanel {
 
     // Anillo alrededor del seleccionado (en su última posición dibujada), con su id.
     private void dibujarSeleccion(Graphics2D g2) {
+        if (!resaltados.isEmpty()) {
+            Stroke antes = g2.getStroke();
+            for (Impacto i : dibujados) {
+                if (!resaltados.contains(i.id())) continue;
+                int r = (int) Math.round(i.radio() + 3);
+                int x = (int) Math.round(i.cx()), y = (int) Math.round(i.cy());
+                g2.setStroke(new BasicStroke(4f));
+                g2.setColor(new Color(255, 255, 255, 200));
+                g2.drawOval(x - r, y - r, 2 * r, 2 * r);
+                g2.setStroke(new BasicStroke(2.5f));
+                g2.setColor(new Color(40, 120, 230));
+                g2.drawOval(x - r, y - r, 2 * r, 2 * r);
+            }
+            g2.setStroke(antes);
+        }
         if (seleccionado == null) return;
         Impacto sel = null;
         for (Impacto i : dibujados) if (i.id() == seleccionado) sel = i;

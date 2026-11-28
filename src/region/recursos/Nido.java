@@ -16,8 +16,8 @@ public class Nido {
     private final Especie especie;
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition llegoPareja = lock.newCondition();
-    private Animal ocupante;   // el que espera
-    private Animal pareja;     // el que llegó
+    private volatile Animal ocupante;   // el que espera (volatile: el panel lo mira sin el candado)
+    private volatile Animal pareja;     // el que llegó
     private int aportePareja;  // energía que aporta la pareja a la cría
     private final AtomicInteger crias = new AtomicInteger();
 
@@ -85,6 +85,17 @@ public class Nido {
             lock.unlock();
         }
     }
+
+    // Quién está en el nido ahora mismo (para el panel; no toma el candado).
+    public java.util.List<Animal> fotoOcupantes() {
+        java.util.List<Animal> lista = new java.util.ArrayList<>();
+        Animal o = ocupante, p = pareja;
+        if (o != null) lista.add(o);
+        if (p != null) lista.add(p);
+        return lista;
+    }
+
+    public boolean candadoTomado() { return lock.isLocked(); }
 
     public void registrarCria() { crias.incrementAndGet(); }
     public int getCrias() { return crias.get(); }

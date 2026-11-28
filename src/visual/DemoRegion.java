@@ -40,6 +40,7 @@ public class DemoRegion {
             ventana.actualizarDia(region.fotoAnimales(), region.fotoAgentes(), region.fotoCadaveres(),
                     region.fotoEventos(), pausaMs);
             ventana.actualizarTabla(region.fotoTabla(), d);
+            ventana.actualizarBuferes(region.fotoBuferes());
             historial.registrar(region.getNombre(), d, new HistorialSimulacion.Muestra(
                     region.poblacionesVivas(), region.biomasaTotal(),
                     region.getReservaNutrientes().tamano(), region.cadaveresTotales(), 0,

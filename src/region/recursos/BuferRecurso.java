@@ -2,6 +2,9 @@ package region.recursos;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
@@ -15,6 +18,9 @@ public class BuferRecurso<T> {
     private final Semaphore espaciosLibres;
     private final Semaphore elementosDisponibles;
     private final ReentrantLock lock = new ReentrantLock();
+    // Hilos bloqueados ahora mismo en un semáforo de este búfer (para el panel).
+    private final Set<Thread> productoresEsperando = ConcurrentHashMap.newKeySet();
+    private final Set<Thread> consumidoresEsperando = ConcurrentHashMap.newKeySet();
 
     public BuferRecurso(int capacidad) {
         this.capacidad = capacidad;
@@ -24,12 +30,18 @@ public class BuferRecurso<T> {
 
     // Bloquea hasta que haya espacio.
     public void producir(T elemento) throws InterruptedException {
-        espaciosLibres.acquire();
+        productoresEsperando.add(Thread.currentThread());
+        try {
+            espaciosLibres.acquire();
+        } finally {
+            productoresEsperando.remove(Thread.currentThread());
+        }
         agregar(elemento);
     }
 
     // Espera hasta timeoutMs a que haya espacio. false = siguió lleno.
     public boolean producirConTimeout(T elemento, long timeoutMs) {
+        productoresEsperando.add(Thread.currentThread());
         try {
             if (!espaciosLibres.tryAcquire(timeoutMs, TimeUnit.MILLISECONDS)) {
                 return false;
@@ -37,6 +49,8 @@ public class BuferRecurso<T> {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
+        } finally {
+            productoresEsperando.remove(Thread.currentThread());
         }
         agregar(elemento);
         return true;
@@ -53,6 +67,7 @@ public class BuferRecurso<T> {
 
     // Espera hasta timeoutMs; regresa null si no llegó nada.
     public T consumirConTimeout(long timeoutMs) {
+        consumidoresEsperando.add(Thread.currentThread());
         try {
             if (!elementosDisponibles.tryAcquire(timeoutMs, TimeUnit.MILLISECONDS)) {
                 return null;
@@ -60,6 +75,8 @@ public class BuferRecurso<T> {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
+        } finally {
+            consumidoresEsperando.remove(Thread.currentThread());
         }
         T elemento;
         lock.lock();
@@ -102,6 +119,13 @@ public class BuferRecurso<T> {
     }
 
     public int getCapacidad() { return capacidad; }
+
+    // Hilos que esperan lugar (productores) o algo que consumir (consumidores) ahora mismo.
+    public List<Thread> fotoEsperando() {
+        List<Thread> todos = new java.util.ArrayList<>(productoresEsperando);
+        todos.addAll(consumidoresEsperando);
+        return todos;
+    }
 
     // Copia de lo que hay ahora (solo para mirar; no consume nada).
     public java.util.List<T> foto() {

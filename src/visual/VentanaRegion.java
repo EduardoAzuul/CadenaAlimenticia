@@ -3,10 +3,12 @@ package visual;
 import java.util.List;
 import java.util.Map;
 import javax.swing.JFrame;
+import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
 import modelo.Especie;
 import modelo.EventoVisual;
 import modelo.FilaAgente;
+import modelo.VistaBufer;
 import modelo.VistaAgente;
 import modelo.VistaAnimal;
 import modelo.VistaCadaver;
@@ -15,6 +17,7 @@ import modelo.VistaCadaver;
 public class VentanaRegion extends JFrame {
     private final PanelEcosistema panel;
     private final TablaAgentes tabla = new TablaAgentes();
+    private final TablaBuferes buferes = new TablaBuferes();
     private final JFrame ventanaTabla;
     private final String nombreRegion;
 
@@ -30,9 +33,14 @@ public class VentanaRegion extends JFrame {
         panel.setAlSeleccionar(tabla::seleccionarDesdePanel);
         panel.setDescripcion(tabla::descripcion);
         tabla.setAlSeleccionar(panel::setSeleccionado);
+        buferes.setAlElegir(panel::setResaltados);
 
+        // Ventana de la tabla: agentes arriba, búferes y secciones críticas abajo.
         ventanaTabla = new JFrame("Agentes: " + nombreRegion);
-        ventanaTabla.add(tabla);
+        JSplitPane division = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tabla, buferes);
+        division.setResizeWeight(0.6);
+        division.setContinuousLayout(true);
+        ventanaTabla.add(division);
         ventanaTabla.pack();
         ventanaTabla.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
@@ -89,6 +97,12 @@ public class VentanaRegion extends JFrame {
         SwingUtilities.invokeLater(() -> tabla.setFilas(filas, dia));
     }
 
+    // buferes = null si el nodo no los manda (versión anterior).
+    public void actualizarBuferes(List<VistaBufer> lista) {
+        if (lista == null) return;
+        SwingUtilities.invokeLater(() -> buferes.setBuferes(lista));
+    }
+
     public void marcarCaida() {
         SwingUtilities.invokeLater(() -> {
             setTitle("Región: " + nombreRegion + " — CAÍDA");
@@ -101,7 +115,11 @@ public class VentanaRegion extends JFrame {
         SwingUtilities.invokeLater(() -> {
             setVisible(true);
             if (!ventanaTabla.isVisible()) {
-                ventanaTabla.setLocation(getX(), getY() + getHeight() + 8);
+                // Debajo de la región, sin salirse de la pantalla.
+                java.awt.Rectangle pantalla = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+                        .getMaximumWindowBounds();
+                int y = Math.min(getY() + getHeight() + 8, pantalla.y + pantalla.height - ventanaTabla.getHeight());
+                ventanaTabla.setLocation(getX(), Math.max(pantalla.y, y));
                 ventanaTabla.setVisible(true);
             }
         });

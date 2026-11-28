@@ -23,6 +23,7 @@ import modelo.FilaAgente;
 import modelo.TasasReproduccion;
 import modelo.VistaAgente;
 import modelo.VistaAnimal;
+import modelo.VistaBufer;
 import modelo.VistaCadaver;
 import region.recursos.Bitacora;
 import region.recursos.BuferRecurso;
@@ -60,6 +61,7 @@ public class Region {
     private final BuferRecurso<Integer> reservaNutrientes = new BuferRecurso<>(CAPACIDAD_NUTRIENTES);
     private final Map<Especie, Semaphore> capacidadCarga = new EnumMap<>(Especie.class);
     private final int capacidadPlantas;
+    private final Map<Especie, Integer> capacidades;
 
     // Secciones críticas (búfer = 1)
     // Nidos por especie (solo herbívoros y depredadores se reproducen en nido).
@@ -78,6 +80,9 @@ public class Region {
     // Cazados/comidos que ya salieron en la tabla aunque su hilo los quite de la lista al día
     // siguiente: así no aparecen dos veces. Solo lo usa fotoTabla() (entre días).
     private final java.util.Set<Integer> bajasYaReportadas = new java.util.HashSet<>();
+    // Muestra a mitad del día de búferes y secciones críticas: quién esperaba entrar o tenía
+    // el candado, por nombre de recurso. La escribe muestrearHilos(), la lee fotoBuferes().
+    private volatile Map<String, List<Integer>> esperaDelDia = Map.of();
 
     // Barrera de días (TICK_DONE). La parte inicial (1) es la del Reloj.
     private final Phaser sincronizadorDia = new Phaser(1);
@@ -108,6 +113,7 @@ public class Region {
         this.buferPresas = new BuferRecurso<>(Math.max(1, capacidades.getOrDefault(Especie.HERBIVORO, 0)));
         this.plantasDisponibles = new BuferRecurso<>(Math.max(1, capacidades.getOrDefault(Especie.PLANTA, 0)));
         this.capacidadPlantas = capacidades.getOrDefault(Especie.PLANTA, 0);
+        this.capacidades = Map.copyOf(capacidades);
         for (Especie e : Especie.values()) {
             Map<CausaMuerte, AtomicInteger> porCausa = new EnumMap<>(CausaMuerte.class);
             for (CausaMuerte c : CausaMuerte.values()) porCausa.put(c, new AtomicInteger());
@@ -429,10 +435,139 @@ public class Region {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        for (Agente a : getAgentes()) {
+        List<Agente> todos = getAgentes();
+        Map<Thread, Integer> idPorHilo = new java.util.HashMap<>();
+        for (Agente a : todos) {
             Thread h = a.getHilo();
-            if (h != null) hilosDelDia.put(a.getId(), h.getState());
+            if (h != null) {
+                hilosDelDia.put(a.getId(), h.getState());
+                idPorHilo.put(h, a.getId());
+            }
         }
+        Map<String, List<Integer>> espera = new java.util.HashMap<>();
+        espera.put(PLANTAS_DISPONIBLES, ids(plantasDisponibles.fotoEsperando(), idPorHilo));
+        espera.put(PRESAS, ids(buferPresas.fotoEsperando(), idPorHilo));
+        espera.put(MATERIA_MUERTA, ids(buferMateriaMuerta.fotoEsperando(), idPorHilo));
+        espera.put(NUTRIENTES, ids(reservaNutrientes.fotoEsperando(), idPorHilo));
+        List<Integer> estados = new ArrayList<>(), biomasas = new ArrayList<>();
+        for (Agente a : todos) {
+            if (a instanceof Animal an && an.estadoBloqueado()) estados.add(a.getId());
+            if (a instanceof Planta p && p.biomasaBloqueada()) biomasas.add(a.getId());
+        }
+        espera.put(CANDADO_ESTADO, estados);
+        espera.put(CANDADO_BIOMASA, biomasas);
+        for (Especie e : List.of(Especie.HERBIVORO, Especie.DEPREDADOR)) {
+            for (Nido n : nidos.get(e)) {
+                espera.put(nombreNido(n), n.fotoOcupantes().stream().map(Agente::getId).toList());
+            }
+        }
+        esperaDelDia = espera;
+    }
+
+    private static List<Integer> ids(List<Thread> hilos, Map<Thread, Integer> idPorHilo) {
+        List<Integer> lista = new ArrayList<>();
+        for (Thread h : hilos) {
+            Integer id = idPorHilo.get(h);
+            if (id != null) lista.add(id);
+        }
+        return lista;
+    }
+
+    // ---- Búferes y secciones críticas para el panel ----
+    public static final String PLANTAS_DISPONIBLES = "Plantas disponibles";
+    public static final String PRESAS = "Presas (herbívoros)";
+    public static final String MATERIA_MUERTA = "Materia muerta (cadáveres)";
+    public static final String NUTRIENTES = "Nutrientes del suelo";
+    public static final String CANDADO_ESTADO = "Estado de cada animal";
+    public static final String CANDADO_BIOMASA = "Biomasa de cada planta";
+
+    private static String nombreNido(Nido n) {
+        return (n.getEspecie() == Especie.HERBIVORO ? "Nido de herbívoros " : "Nido de depredadores ") + (n.getId() + 1);
+    }
+
+    // Qué hay en cada búfer y sección crítica al terminar el día (con quién esperaba a mitad
+    // del día). Se llama entre días, después de fotoAnimales/fotoTabla.
+    public List<VistaBufer> fotoBuferes() {
+        Map<String, List<Integer>> espera = esperaDelDia;
+        List<VistaBufer> lista = new ArrayList<>();
+        lista.add(bufer(PLANTAS_DISPONIBLES, plantasDisponibles, espera,
+                "Produce: planta adulta · Consume: herbívoro"));
+        lista.add(bufer(PRESAS, buferPresas, espera, "Produce: herbívoro al nacer · Consume: depredador"));
+
+        List<Agente> muertos;
+        synchronized (cadaveresFrescos) {
+            muertos = new ArrayList<>(cadaveresFrescos);
+        }
+        int frescos = muertos.size();
+        muertos.addAll(buferMateriaMuerta.foto());
+        lista.add(new VistaBufer(MATERIA_MUERTA, "Búfer", muertos.size(), capacidadCadaveres,
+                muertos.stream().map(Agente::getId).toList(), espera.getOrDefault(MATERIA_MUERTA, List.of()),
+                "Produce: muerte natural o cacería · Consume: descomponedor · " + frescos + " de hoy (frescos)"));
+        lista.add(new VistaBufer(NUTRIENTES, "Búfer", reservaNutrientes.tamano(), reservaNutrientes.getCapacidad(),
+                List.of(), espera.getOrDefault(NUTRIENTES, List.of()),
+                "Unidades · Produce: descomponedor y suelo · Consume: planta"));
+
+        // Capacidad de carga: semáforo por especie (los permisos tomados incluyen reservas
+        // de crías y de animales que vienen migrando).
+        // Un cazado/comido hoy sigue en la lista (con su permiso) hasta que su hilo sale mañana.
+        Map<Especie, List<Integer>> vivos = new EnumMap<>(Especie.class);
+        Map<Especie, Integer> saliendo = new EnumMap<>(Especie.class);
+        for (Especie e : Especie.values()) vivos.put(e, new ArrayList<>());
+        for (Agente a : getAgentes()) {
+            if (a.estaVivo()) vivos.get(especieDe(a)).add(a.getId());
+            else saliendo.merge(especieDe(a), 1, Integer::sum);
+        }
+        for (Especie e : Especie.values()) {
+            Semaphore s = capacidadCarga.get(e);
+            int capacidad = capacidadDe(e);
+            int tomados = capacidad - s.availablePermits();
+            int salen = saliendo.getOrDefault(e, 0);
+            int reservas = Math.max(0, tomados - vivos.get(e).size() - salen);
+            List<String> partes = new ArrayList<>();
+            if (salen > 0) partes.add(salen + " de agentes que salieron hoy (liberan el lugar mañana)");
+            if (reservas > 0) partes.add(reservas + " reservado(s) para crías o migrantes");
+            lista.add(new VistaBufer("Capacidad de carga: " + nombreEspecie(e), "Semáforo", tomados, capacidad,
+                    vivos.get(e), List.of(), String.join(" · ", partes)));
+        }
+
+        // Nidos (búfer = 2): quiénes se reprodujeron hoy ahí; a mitad del día, quién estaba dentro.
+        for (Especie e : List.of(Especie.HERBIVORO, Especie.DEPREDADOR)) {
+            for (Nido n : nidos.get(e)) {
+                List<Integer> padres = new ArrayList<>();
+                for (Agente a : getAgentes()) {
+                    if (a instanceof Animal an && especieDe(an) == e && an.getNidoReproduccion() == n.getId()) {
+                        padres.add(a.getId());
+                    }
+                }
+                lista.add(new VistaBufer(nombreNido(n), "Sección crítica", padres.size(), 2, padres,
+                        espera.getOrDefault(nombreNido(n), List.of()),
+                        "Candado + Condition · crías en total: " + n.getCrias()));
+            }
+        }
+
+        lista.add(new VistaBufer(CANDADO_ESTADO, "Sección crítica", 0, 0, List.of(),
+                espera.getOrDefault(CANDADO_ESTADO, List.of()), "Candado por animal: cazarlo o migrar (tryLock)"));
+        lista.add(new VistaBufer(CANDADO_BIOMASA, "Sección crítica", 0, 0, List.of(),
+                espera.getOrDefault(CANDADO_BIOMASA, List.of()), "Candado por planta: crecer o ser mordida"));
+        return lista;
+    }
+
+    private static VistaBufer bufer(String nombre, BuferRecurso<? extends Agente> b,
+                                    Map<String, List<Integer>> espera, String nota) {
+        List<Integer> dentro = b.foto().stream().map(Agente::getId).toList();
+        return new VistaBufer(nombre, "Búfer", dentro.size(), b.getCapacidad(), dentro,
+                espera.getOrDefault(nombre, List.of()), nota);
+    }
+
+    private int capacidadDe(Especie e) { return capacidades.getOrDefault(e, 0); }
+
+    private static String nombreEspecie(Especie e) {
+        return switch (e) {
+            case PLANTA -> "plantas";
+            case HERBIVORO -> "herbívoros";
+            case DEPREDADOR -> "depredadores";
+            case DESCOMPONEDOR -> "descomponedores";
+        };
     }
 
     // Una fila por agente vivo y por cada uno que salió hoy. Se llama entre días.

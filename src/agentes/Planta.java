@@ -184,6 +184,9 @@ public class Planta extends Agente {
     }
     public int getNutrientesVistos() { return nutrientesVistos; }
 
+    // ¿Alguien está dentro de la sección crítica de su biomasa (crece o la muerden)?
+    public boolean biomasaBloqueada() { return lockBiomasa.isLocked(); }
+
     @Override
     protected int costoEnergiaDiario() { return COSTO_DIARIO; }
 

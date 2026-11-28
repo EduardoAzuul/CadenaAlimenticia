@@ -85,6 +85,7 @@ public class NodoPanel extends Nodo {
         ventana.actualizarDia(stats.getAnimales(), stats.getAgentes(), stats.getCadaveres(),
                 stats.getEventos(), pausaMs);
         ventana.actualizarTabla(stats.getTabla(), stats.getDia());
+        ventana.actualizarBuferes(stats.getBuferes());
         if (stats.getTabla() != null) {
             totales.actualizar(region, stats.getTabla(), stats.getDia());
             totales.mostrar();

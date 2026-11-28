@@ -12,6 +12,7 @@ import modelo.EventoVisual;
 import modelo.EstadoAgente;
 import modelo.FilaAgente;
 import modelo.VistaAgente;
+import modelo.VistaBufer;
 import modelo.VistaCadaver;
 import modelo.VistaAnimal;
 
@@ -171,6 +172,43 @@ public class Mensaje {
             }
         }
         return resultado;
+    }
+
+    // Búferes y secciones críticas de la región.
+    public Mensaje conBuferes(List<VistaBufer> buferes) {
+        List<Object> lista = new ArrayList<>();
+        for (VistaBufer b : buferes) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("nombre", b.nombre());
+            m.put("tipo", b.tipo());
+            m.put("cantidad", b.cantidad());
+            m.put("capacidad", b.capacidad());
+            m.put("ids", b.ids());
+            m.put("esperando", b.esperando());
+            m.put("nota", b.nota());
+            lista.add(m);
+        }
+        return con("buferes", lista);
+    }
+
+    // null si el mensaje no los trae (nodo con una versión anterior).
+    public List<VistaBufer> getBuferes() {
+        if (!(datos.get("buferes") instanceof List<?> lista)) return null;
+        List<VistaBufer> resultado = new ArrayList<>();
+        for (Object o : lista) {
+            if (o instanceof Map<?, ?> m) {
+                resultado.add(new VistaBufer(String.valueOf(m.get("nombre")), String.valueOf(m.get("tipo")),
+                        ((Number) m.get("cantidad")).intValue(), ((Number) m.get("capacidad")).intValue(),
+                        enteros(m.get("ids")), enteros(m.get("esperando")), String.valueOf(m.get("nota"))));
+            }
+        }
+        return resultado;
+    }
+
+    private static List<Integer> enteros(Object v) {
+        List<Integer> r = new ArrayList<>();
+        if (v instanceof List<?> l) for (Object o : l) if (o instanceof Number n) r.add(n.intValue());
+        return r;
     }
 
     // Plantas y descomponedores vivos (id y especie).
