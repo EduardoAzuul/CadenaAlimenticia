@@ -28,7 +28,8 @@ import region.recursos.ContadoresPoblacion;
 import region.recursos.Nido;
 
 public class Region {
-    public static final int CAPACIDAD_MATERIA_MUERTA = 1000;
+    // Máximo de cadáveres por defecto (frescos + los que esperan a los descomponedores).
+    public static final int CAPACIDAD_CADAVERES = 40;
     public static final int CAPACIDAD_NUTRIENTES = 500;
     public static final int NIDOS_HERBIVOROS = 6;
     public static final int NIDOS_DEPREDADORES = 3;
@@ -48,7 +49,8 @@ public class Region {
     // Zonas críticas (búfer > 1)
     private final BuferRecurso<Planta> plantasDisponibles; // los herbívoros comen de aquí
     private final BuferRecurso<Herbivoro> buferPresas;
-    private final BuferRecurso<Agente> buferMateriaMuerta = new BuferRecurso<>(CAPACIDAD_MATERIA_MUERTA);
+    private final BuferRecurso<Agente> buferMateriaMuerta;
+    private final int capacidadCadaveres;
     private final List<Agente> cadaveresFrescos = Collections.synchronizedList(new ArrayList<>());
     private final BuferRecurso<Integer> reservaNutrientes = new BuferRecurso<>(CAPACIDAD_NUTRIENTES);
     private final Map<Especie, Semaphore> capacidadCarga = new EnumMap<>(Especie.class);
@@ -80,7 +82,14 @@ public class Region {
 
     public Region(String nombre, Map<Especie, Integer> capacidades, int nutrientesIniciales,
                   Map<Especie, Integer> numeroDeNidos) {
+        this(nombre, capacidades, nutrientesIniciales, numeroDeNidos, CAPACIDAD_CADAVERES);
+    }
+
+    public Region(String nombre, Map<Especie, Integer> capacidades, int nutrientesIniciales,
+                  Map<Especie, Integer> numeroDeNidos, int capacidadCadaveres) {
         this.nombre = nombre;
+        this.capacidadCadaveres = Math.max(0, capacidadCadaveres);
+        this.buferMateriaMuerta = new BuferRecurso<>(Math.max(1, this.capacidadCadaveres));
         for (Especie e : Especie.values()) {
             capacidadCarga.put(e, new Semaphore(capacidades.getOrDefault(e, 0), true));
         }
@@ -234,8 +243,17 @@ public class Region {
 
     // Un cadáver nuevo pasa la noche "fresco" y hasta el día siguiente lo pueden descomponer.
     // (Si se descompusiera el mismo día, casi nunca se verían cadáveres.)
-    public void depositarMateriaMuerta(Agente cadaver) {
-        cadaveresFrescos.add(cadaver);
+    // Si ya hay capacidadCadaveres (frescos + en el búfer), el cadáver se pierde: false.
+    // Durante el día el búfer solo se vacía (los descomponedores consumen), así que si cabe
+    // aquí, también cabe al madurar.
+    public boolean depositarMateriaMuerta(Agente cadaver) {
+        synchronized (cadaveresFrescos) {
+            if (cadaveresFrescos.size() + buferMateriaMuerta.tamano() >= capacidadCadaveres) {
+                return false;
+            }
+            cadaveresFrescos.add(cadaver);
+            return true;
+        }
     }
 
     // Entre días (sin agentes actuando): los cadáveres frescos pasan al búfer de materia muerta.
@@ -254,6 +272,8 @@ public class Region {
     public int cadaveresTotales() {
         return cadaveresFrescos.size() + buferMateriaMuerta.tamano();
     }
+
+    public int getCapacidadCadaveres() { return capacidadCadaveres; }
 
     // ---- Población inicial ----
 

@@ -44,7 +44,7 @@ public class PanelInicio extends JFrame {
     private static final String[] COLUMNAS = {
         "Nombre", "Vecinas (vacío = todas)", "Plantas", "Herbívoros", "Depredadores", "Descomp.",
         "Cap. plantas", "Cap. herbívoros", "Cap. depred.", "Cap. descomp.",
-        "Nidos herb.", "Nidos depred.", "Nutrientes iniciales"
+        "Nidos herb.", "Nidos depred.", "Nutrientes iniciales", "Máx. cadáveres"
     };
     private static final int COL_NOMBRE = 0;
     private static final int COL_VECINAS = 1;
@@ -73,7 +73,7 @@ public class PanelInicio extends JFrame {
         tabla.setRowHeight(24);
         tabla.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         tabla.getColumnModel().getColumn(COL_VECINAS).setPreferredWidth(170);
-        tabla.getColumnModel().getColumn(COLUMNAS.length - 1).setPreferredWidth(140);
+        tabla.getColumnModel().getColumn(COLUMNAS.length - 2).setPreferredWidth(140);
         restaurarRegiones();
 
         JPanel contenido = new JPanel(new BorderLayout(0, 12));
@@ -184,7 +184,7 @@ public class PanelInicio extends JFrame {
     private JPanel crearRegiones() {
         JPanel panel = new JPanel(new BorderLayout(0, 6));
         panel.setBorder(BorderFactory.createTitledBorder(
-                "Regiones (cantidades iniciales, capacidades de carga y nidos para reproducirse en pareja)"));
+                "Regiones (cantidades iniciales, capacidades de carga, nidos para reproducirse en pareja y máximo de cadáveres)"));
         JScrollPane scroll = new JScrollPane(tabla);
         scroll.setPreferredSize(new Dimension(1340, 140));
         panel.add(scroll, BorderLayout.CENTER);
@@ -242,7 +242,7 @@ public class PanelInicio extends JFrame {
         modelo.addRow(new Object[] {
             nombre, vecinas, c.plantas(), c.herbivoros(), c.depredadores(), c.descomponedores(),
             c.capacidadPlantas(), c.capacidadHerbivoros(), c.capacidadDepredadores(), c.capacidadDescomponedores(),
-            c.nidosHerbivoros(), c.nidosDepredadores(), c.nutrientesIniciales()
+            c.nidosHerbivoros(), c.nidosDepredadores(), c.nutrientesIniciales(), c.capacidadCadaveres()
         });
     }
 
@@ -316,7 +316,7 @@ public class PanelInicio extends JFrame {
                 }
                 v[c - PRIMERA_COL_NUMERICA] = n;
             }
-            ConfigRegion config = new ConfigRegion(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10]);
+            ConfigRegion config = new ConfigRegion(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11]);
             revisarCapacidad(nombre, "plantas", config.plantas(), config.capacidadPlantas());
             revisarCapacidad(nombre, "herbívoros", config.herbivoros(), config.capacidadHerbivoros());
             revisarCapacidad(nombre, "depredadores", config.depredadores(), config.capacidadDepredadores());

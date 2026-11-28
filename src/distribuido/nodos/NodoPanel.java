@@ -77,7 +77,7 @@ public class NodoPanel extends Nodo {
         ventana.actualizar(poblaciones, stats.getDia());
         ventana.actualizarRecursos(stats.getEntero("biomasa"), stats.getEntero("biomasaMax"),
                 stats.getEntero("nutrientes"), stats.getEntero("nutrientesMax"),
-                stats.getEntero("materiaMuerta"));
+                stats.getEntero("materiaMuerta"), stats.getEntero("materiaMuertaMax"));
         ventana.actualizarNidos(stats.getNidos());
         long pausaMs = stats.getMapa("pausaMs") instanceof Number n ? n.longValue() : PAUSA_DESCONOCIDA_MS;
         ventana.actualizarDia(stats.getAnimales(), stats.getAgentes(), stats.getCadaveres(),

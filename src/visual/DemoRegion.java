@@ -33,7 +33,7 @@ public class DemoRegion {
             ventana.actualizar(region.getContadores().foto(), d);
             ventana.actualizarRecursos(region.biomasaTotal(), region.biomasaMaxima(),
                     region.getReservaNutrientes().tamano(), region.getReservaNutrientes().getCapacidad(),
-                    region.cadaveresTotales());
+                    region.cadaveresTotales(), region.getCapacidadCadaveres());
             ventana.actualizarNidos(Map.of(
                     Especie.HERBIVORO, region.getNidos(Especie.HERBIVORO).stream().map(Nido::getCrias).toList(),
                     Especie.DEPREDADOR, region.getNidos(Especie.DEPREDADOR).stream().map(Nido::getCrias).toList()));

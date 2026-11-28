@@ -41,10 +41,16 @@ public class VentanaRegion extends JFrame {
     }
 
     public void actualizarRecursos(int biomasa, int biomasaMax, int nutrientes, int nutrientesMax, int cadaveres) {
+        actualizarRecursos(biomasa, biomasaMax, nutrientes, nutrientesMax, cadaveres, 0);
+    }
+
+    // cadaveresMax = 0 si no se conoce.
+    public void actualizarRecursos(int biomasa, int biomasaMax, int nutrientes, int nutrientesMax,
+                                   int cadaveres, int cadaveresMax) {
         SwingUtilities.invokeLater(() -> {
             panel.setBiomasa(biomasa, biomasaMax);
             panel.setNutrientes(nutrientes, nutrientesMax);
-            panel.setCadaveres(cadaveres);
+            panel.setCadaveres(cadaveres, cadaveresMax);
         });
     }
 

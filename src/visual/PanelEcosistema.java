@@ -75,6 +75,7 @@ public class PanelEcosistema extends JPanel {
     private int nutrientes = 0;
     private int nutrientesMax = 0;
     private int cadaveresContados = 0;
+    private int cadaveresMax = 0; // 0 = no se conoce
     private Map<Especie, List<Integer>> criasPorNido = new EnumMap<>(Especie.class);
     private List<VistaAnimal> animales = List.of();
     private boolean hayAnimales = false;       // false = solo conteos (se dibujan por número)
@@ -139,7 +140,12 @@ public class PanelEcosistema extends JPanel {
     }
 
     public void setCadaveres(int cadaveres) {
+        setCadaveres(cadaveres, cadaveresMax);
+    }
+
+    public void setCadaveres(int cadaveres, int cadaveresMax) {
         this.cadaveresContados = cadaveres;
+        this.cadaveresMax = cadaveresMax;
         repaint();
     }
 
@@ -940,7 +946,7 @@ public class PanelEcosistema extends JPanel {
             return e.name().charAt(0) + e.name().substring(1).toLowerCase() + ": " + poblaciones.get(e);
         }
         if (i == ITEM_CADAVERES) {
-            return "Cadáveres: " + cadaveresContados;
+            return "Cadáveres: " + cadaveresContados + (cadaveresMax > 0 ? " / " + cadaveresMax : "");
         }
         if (i == ITEM_CAZADOS) {
             long cazados = cadaveres == null ? 0

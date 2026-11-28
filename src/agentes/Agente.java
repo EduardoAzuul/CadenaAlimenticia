@@ -131,8 +131,8 @@ public abstract class Agente implements Runnable {
 
     private void salirDeLaRegion(boolean dejarCadaver, String motivo) {
         alMorir();
-        if (dejarCadaver) {
-            region.depositarMateriaMuerta(this);
+        if (dejarCadaver && !region.depositarMateriaMuerta(this)) {
+            region.getBitacora().registrar(region.getDia(), "Materia muerta llena, no quedó el cadáver de " + this);
         }
         region.eliminarAgente(this);
         region.getBitacora().registrar(region.getDia(), this + " " + motivo);

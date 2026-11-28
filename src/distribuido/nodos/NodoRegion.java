@@ -44,7 +44,8 @@ public class NodoRegion extends Nodo {
                 Especie.DEPREDADOR, config.capacidadDepredadores(),
                 Especie.DESCOMPONEDOR, config.capacidadDescomponedores()),
                 config.nutrientesIniciales(),
-                Map.of(Especie.HERBIVORO, config.nidosHerbivoros(), Especie.DEPREDADOR, config.nidosDepredadores()));
+                Map.of(Especie.HERBIVORO, config.nidosHerbivoros(), Especie.DEPREDADOR, config.nidosDepredadores()),
+                config.capacidadCadaveres());
         this.region.getVecinas().addAll(vecinos);
         this.migracion = new ProtocoloMigracion(id, region, this::enviar, () -> tickActual);
         this.region.setPuertaMigracion(migracion);
@@ -140,6 +141,7 @@ public class NodoRegion extends Nodo {
                 .con("biomasa", region.biomasaTotal())
                 .con("biomasaMax", region.biomasaMaxima())
                 .con("materiaMuerta", region.cadaveresTotales())
+                .con("materiaMuertaMax", region.getCapacidadCadaveres())
                 .con("nutrientes", region.getReservaNutrientes().tamano())
                 .con("nutrientesMax", region.getReservaNutrientes().getCapacidad())
                 .conNidos(criasPorNido(Especie.HERBIVORO), criasPorNido(Especie.DEPREDADOR))
@@ -172,13 +174,13 @@ public class NodoRegion extends Nodo {
 
     // Uso: NodoRegion <nombre> <vecinas> [host] [puerto] [plantas] [herbívoros] [depredadores] [descomponedores]
     //                  [capPlantas] [capHerbívoros] [capDepredadores] [capDescomponedores]
-    //                  [nidosHerbívoros] [nidosDepredadores] [nutrientesIniciales]
+    //                  [nidosHerbívoros] [nidosDepredadores] [nutrientesIniciales] [capCadaveres]
     public static void main(String[] args) {
         if (args.length < 2) {
             System.out.println("Uso: NodoRegion <nombre> <vecina1,vecina2> [host=localhost] [puerto=5000] "
                     + "[plantas=20] [herbivoros=10] [depredadores=3] [descomponedores=5] "
                     + "[capPlantas=80] [capHerbivoros=60] [capDepredadores=15] [capDescomponedores=30] "
-                    + "[nidosHerbivoros=6] [nidosDepredadores=3] [nutrientesIniciales=150]");
+                    + "[nidosHerbivoros=6] [nidosDepredadores=3] [nutrientesIniciales=150] [capCadaveres=40]");
             return;
         }
         String nombre = args[0];
@@ -192,7 +194,7 @@ public class NodoRegion extends Nodo {
                 entero(args, 8, d.capacidadPlantas()), entero(args, 9, d.capacidadHerbivoros()),
                 entero(args, 10, d.capacidadDepredadores()), entero(args, 11, d.capacidadDescomponedores()),
                 entero(args, 12, d.nidosHerbivoros()), entero(args, 13, d.nidosDepredadores()),
-                entero(args, 14, d.nutrientesIniciales()));
+                entero(args, 14, d.nutrientesIniciales()), entero(args, 15, d.capacidadCadaveres()));
         new NodoRegion(nombre, host, puerto, vecinas, config).run();
     }
 
