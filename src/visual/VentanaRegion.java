@@ -26,6 +26,11 @@ public class VentanaRegion extends JFrame {
         pack();
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
+        // Monitos y tabla enlazados: clic en uno selecciona al mismo agente en el otro.
+        panel.setAlSeleccionar(tabla::seleccionarDesdePanel);
+        panel.setDescripcion(tabla::descripcion);
+        tabla.setAlSeleccionar(panel::setSeleccionado);
+
         ventanaTabla = new JFrame("Agentes: " + nombreRegion);
         ventanaTabla.add(tabla);
         ventanaTabla.pack();

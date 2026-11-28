@@ -48,6 +48,9 @@ public class TablaAgentes extends JPanel {
     private final JLabel resumen = new JLabel(" ");
     private final JComboBox<String> filtroEspecie = new JComboBox<>();
     private final JCheckBox verBajas = new JCheckBox("Ver los que salieron hoy", true);
+    // Avisa qué agente eligió el usuario en la tabla (null = ninguno), para resaltarlo en el panel.
+    private java.util.function.Consumer<Integer> alSeleccionar = id -> { };
+    private boolean cambiandoSeleccion = false; // selección hecha por código: no se avisa
 
     public TablaAgentes() {
         super(new BorderLayout(0, 6));
@@ -72,6 +75,12 @@ public class TablaAgentes extends JPanel {
         tabla.setRowSorter(ordenador);
         tabla.setRowHeight(LADO_ICONO + 4);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        // Mismo ámbar que el anillo del monito seleccionado en el panel.
+        tabla.setSelectionBackground(new Color(255, 214, 140));
+        tabla.setSelectionForeground(Color.BLACK);
+        tabla.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && !cambiandoSeleccion) alSeleccionar.accept(idSeleccionado());
+        });
         tabla.setFillsViewportHeight(true);
         tabla.getTableHeader().setReorderingAllowed(false);
         tabla.setDefaultRenderer(Object.class, new Celda());
@@ -89,9 +98,14 @@ public class TablaAgentes extends JPanel {
     // Reemplaza las filas con las del día. Conserva el orden, el filtro y la fila seleccionada.
     public void setFilas(List<FilaAgente> filas, int dia) {
         Integer seleccionado = idSeleccionado();
-        modelo.filas = new ArrayList<>(filas);
-        modelo.fireTableDataChanged();
-        if (seleccionado != null) seleccionar(seleccionado);
+        cambiandoSeleccion = true;
+        try {
+            modelo.filas = new ArrayList<>(filas);
+            modelo.fireTableDataChanged();
+            if (seleccionado != null) seleccionar(seleccionado);
+        } finally {
+            cambiandoSeleccion = false;
+        }
 
         titulo.setText("Agentes — Día " + dia);
         Map<Especie, Integer> vivos = new EnumMap<>(Especie.class);
@@ -117,8 +131,32 @@ public class TablaAgentes extends JPanel {
         return fila < 0 ? null : modelo.filas.get(tabla.convertRowIndexToModel(fila)).id();
     }
 
+    public void setAlSeleccionar(java.util.function.Consumer<Integer> alSeleccionar) {
+        this.alSeleccionar = alSeleccionar;
+    }
+
+    // Lo llama el panel al dar clic en un monito (id < 0 = clic en el vacío). Si el filtro
+    // oculta su fila, se quita el filtro para poder mostrarla. No avisa de regreso al panel.
+    public void seleccionarDesdePanel(int id) {
+        cambiandoSeleccion = true;
+        try {
+            if (id < 0) {
+                tabla.clearSelection();
+                return;
+            }
+            if (!seleccionar(id) && fila(id) != null) {
+                filtroEspecie.setSelectedIndex(0);
+                verBajas.setSelected(true);
+                aplicarFiltro();
+                seleccionar(id);
+            }
+        } finally {
+            cambiandoSeleccion = false;
+        }
+    }
+
     // Selecciona (y muestra) la fila de un agente. false si no está o el filtro la oculta.
-    public boolean seleccionar(int id) {
+    private boolean seleccionar(int id) {
         for (int i = 0; i < modelo.filas.size(); i++) {
             if (modelo.filas.get(i).id() == id) {
                 int vista = tabla.convertRowIndexToView(i);
@@ -130,6 +168,26 @@ public class TablaAgentes extends JPanel {
         }
         tabla.clearSelection();
         return false;
+    }
+
+    private FilaAgente fila(int id) {
+        for (FilaAgente f : modelo.filas) if (f.id() == id) return f;
+        return null;
+    }
+
+    // Texto del tooltip del monito, con los mismos datos que su fila (null si no está en la tabla).
+    public String descripcion(int id) {
+        FilaAgente f = fila(id);
+        if (f == null) return null;
+        StringBuilder sb = new StringBuilder("<html><b>#").append(f.id()).append(' ')
+                .append(especie(f.especie())).append("</b> — ").append(estado(f.estado()));
+        if (f.causa() != null) sb.append(" (").append(f.causa().nombre()).append(')');
+        sb.append("<br>");
+        if (f.actividad() != null) sb.append("Actividad: ").append(actividad(f.actividad())).append(" · ");
+        sb.append("Energía: ").append(f.energia()).append(" · Edad: ").append(f.edad());
+        if (f.biomasa() >= 0) sb.append(" · Biomasa: ").append(f.biomasa());
+        sb.append("<br>Hilo: ").append(f.hilo()).append("<br><i>Clic para verlo en la tabla</i></html>");
+        return sb.toString();
     }
 
     private void aplicarFiltro() {

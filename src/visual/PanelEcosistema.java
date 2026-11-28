@@ -4,6 +4,7 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Composite;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -11,6 +12,8 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,6 +25,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import modelo.Actividad;
@@ -109,11 +114,104 @@ public class PanelEcosistema extends JPanel {
     private final Timer animacion = new Timer(30, e -> repaint());
     private final Map<Integer, BufferedImage> iconosSecos = new HashMap<>();
 
+    // ---- Selección (monitos interactivos) ----
+    // Dónde quedó dibujado cada individuo en el último repintado, para saber a quién se le dio clic.
+    private record Impacto(Especie especie, int id, double cx, double cy, double radio, String cadaver) {}
+    private List<Impacto> dibujados = new ArrayList<>();
+    private List<Impacto> dibujando = new ArrayList<>();
+    private Integer seleccionado = null;
+    private IntConsumer alSeleccionar = id -> { };            // id, o -1 si se quitó la selección
+    private IntFunction<String> descripcion = id -> null;     // texto del tooltip (lo da la tabla)
+
     public PanelEcosistema(long semilla) {
         this.semilla = semilla;
         for (Especie e : Especie.values()) poblaciones.put(e, 0);
         setPreferredSize(new Dimension(500, 400));
         setBackground(new Color(245, 240, 225));
+        setToolTipText(""); // activa getToolTipText(MouseEvent)
+        MouseAdapter raton = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                Impacto i = impactoEn(e.getX(), e.getY());
+                seleccionado = i == null ? null : i.id();
+                repaint();
+                alSeleccionar.accept(i == null ? -1 : i.id());
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                setCursor(impactoEn(e.getX(), e.getY()) != null
+                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+            }
+        };
+        addMouseListener(raton);
+        addMouseMotionListener(raton);
+    }
+
+    // ================= Selección =================
+
+    public void setAlSeleccionar(IntConsumer alSeleccionar) { this.alSeleccionar = alSeleccionar; }
+    public void setDescripcion(IntFunction<String> descripcion) { this.descripcion = descripcion; }
+
+    // Lo llama la tabla al elegir una fila (null = ninguna). No avisa de regreso.
+    public void setSeleccionado(Integer id) {
+        seleccionado = id;
+        repaint();
+    }
+
+    @Override
+    public String getToolTipText(MouseEvent e) {
+        Impacto i = impactoEn(e.getX(), e.getY());
+        if (i == null) return null;
+        String texto = descripcion.apply(i.id());
+        if (texto != null) return texto;
+        return i.cadaver() != null
+                ? "<html><b>Cadáver #" + i.id() + "</b> (" + TablaAgentes.especie(i.especie()) + ")<br>"
+                        + i.cadaver() + "</html>"
+                : "<html><b>#" + i.id() + "</b> " + TablaAgentes.especie(i.especie()) + "</html>";
+    }
+
+    // El de más arriba (el último dibujado) que contiene el punto.
+    private Impacto impactoEn(int x, int y) {
+        for (int k = dibujados.size() - 1; k >= 0; k--) {
+            Impacto i = dibujados.get(k);
+            if (Math.hypot(x - i.cx(), y - i.cy()) <= i.radio()) return i;
+        }
+        return null;
+    }
+
+    // Dibuja el ícono de un individuo y recuerda dónde quedó.
+    private void icono(Graphics2D g2, Especie especie, int id, Actividad actividad,
+                       double cx, double cy, double escala, float alfa) {
+        dibujarIcono(g2, especie, actividad, cx, cy, escala, alfa);
+        if (escala > 0.3 && alfa > 0.3f) {
+            dibujando.add(new Impacto(especie, id, cx, cy, ladoIcono(especie) * escala / 2.0 + 2, null));
+        }
+    }
+
+    // Anillo alrededor del seleccionado (en su última posición dibujada), con su id.
+    private void dibujarSeleccion(Graphics2D g2) {
+        if (seleccionado == null) return;
+        Impacto sel = null;
+        for (Impacto i : dibujados) if (i.id() == seleccionado) sel = i;
+        if (sel == null) return;
+        int r = (int) Math.round(sel.radio() + 5);
+        int x = (int) Math.round(sel.cx()), y = (int) Math.round(sel.cy());
+        Stroke original = g2.getStroke();
+        g2.setStroke(new BasicStroke(5f));
+        g2.setColor(new Color(255, 255, 255, 220));
+        g2.drawOval(x - r, y - r, 2 * r, 2 * r);
+        g2.setStroke(new BasicStroke(3f));
+        g2.setColor(new Color(255, 170, 0));
+        g2.drawOval(x - r, y - r, 2 * r, 2 * r);
+        g2.setStroke(original);
+        String texto = "#" + sel.id();
+        g2.setFont(getFont().deriveFont(Font.BOLD, 12f));
+        int ancho = g2.getFontMetrics().stringWidth(texto);
+        g2.setColor(new Color(255, 170, 0));
+        g2.fillRoundRect(x - ancho / 2 - 5, y - r - 20, ancho + 10, 17, 8, 8);
+        g2.setColor(Color.BLACK);
+        g2.drawString(texto, x - ancho / 2, y - r - 7);
     }
 
     public void setPoblaciones(Map<Especie, Integer> nuevas) {
@@ -372,6 +470,7 @@ public class PanelEcosistema extends JPanel {
         int altoLeyenda = dibujarLeyenda(g2, false);
         int altoEncabezado = altoLeyenda + 2 * ALTO_BARRA;
         ultimoAltoEncabezado = altoEncabezado;
+        dibujando = new ArrayList<>();
         double t = avanceDia();
         double f1 = tramo(t, 0, 0.5);   // comida, migraciones
         double f2 = tramo(t, 0.5, 1);   // nidos
@@ -403,6 +502,8 @@ public class PanelEcosistema extends JPanel {
         }
 
         dibujarParticulas(g2, altoEncabezado, altoLeyenda, nidos, f1, f2);
+        dibujados = dibujando;
+        dibujarSeleccion(g2);
 
         dibujarLeyenda(g2, true);
         dibujarBarra(g2, altoLeyenda, "Biomasa", biomasa, biomasaMax, ColoresEspecie.BIOMASA);
@@ -461,6 +562,8 @@ public class PanelEcosistema extends JPanel {
     private void dibujarCadaver(Graphics2D g2, Especie especie, int id, CausaMuerte causa,
                                 int altoEncabezado, float alfa) {
         double[] c = centro(especie, id, altoEncabezado);
+        dibujando.add(new Impacto(especie, id, c[0], c[1], ladoIcono(especie) / 2.0,
+                causa == null ? "Murió" : causa.nombre()));
         Composite original = g2.getComposite();
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alfa))));
         if (especie == Especie.PLANTA) {
@@ -532,7 +635,7 @@ public class PanelEcosistema extends JPanel {
             if (a.especie() != Especie.PLANTA) continue;
             double escala = aparecenHoy.contains(clave(a.especie(), a.id())) ? suave(t) : 1;
             double[] c = centro(a.especie(), a.id(), altoEncabezado);
-            dibujarIcono(g2, a.especie(), Actividad.DESCANSA, c[0], c[1], escala, 1f);
+            icono(g2, a.especie(), a.id(), Actividad.DESCANSA, c[0], c[1], escala, 1f);
         }
         // Las que se comieron hoy: siguen ahí hasta que llega la vaca y luego se encogen.
         for (EventoVisual e : eventos) {
@@ -540,7 +643,7 @@ public class PanelEcosistema extends JPanel {
             double escala = 1 - suave(tramo(f1, LLEGA, REGRESA));
             if (escala <= 0.01) continue;
             double[] c = centro(Especie.PLANTA, e.objetivoId(), altoEncabezado);
-            dibujarIcono(g2, Especie.PLANTA, Actividad.DESCANSA, c[0], c[1], escala, 1f);
+            icono(g2, Especie.PLANTA, e.objetivoId(), Actividad.DESCANSA, c[0], c[1], escala, 1f);
         }
     }
 
@@ -557,12 +660,12 @@ public class PanelEcosistema extends JPanel {
                 double[] pos = mezclar(desde, casa, suave(f1 / LLEGA));
                 encima.add(() -> {
                     dibujarLineaObjetivo(g2, a.especie(), pos, destino, f1, LLEGA);
-                    dibujarIcono(g2, a.especie(), Actividad.DESCANSA, pos[0], pos[1], 1, 1f);
+                    icono(g2, a.especie(), a.id(), Actividad.DESCANSA, pos[0], pos[1], 1, 1f);
                 });
                 continue;
             }
             double escala = aparecenHoy.contains(k) ? suave(t) : 1;
-            dibujarIcono(g2, a.especie(), Actividad.DESCANSA, casa[0], casa[1], escala, 1f);
+            icono(g2, a.especie(), a.id(), Actividad.DESCANSA, casa[0], casa[1], escala, 1f);
         }
         encima.forEach(Runnable::run);
     }
@@ -576,7 +679,7 @@ public class PanelEcosistema extends JPanel {
             float alfa = (float) (1 - tramo(f1, LLEGA_LOBO, LLEGA_LOBO + 0.1));
             if (alfa <= 0.01f) continue;
             double[] c = centro(e.objetivo(), e.objetivoId(), altoEncabezado);
-            dibujarIcono(g2, e.objetivo(), Actividad.DESCANSA, c[0], c[1], 1, alfa);
+            icono(g2, e.objetivo(), e.objetivoId(), Actividad.DESCANSA, c[0], c[1], 1, alfa);
         }
     }
 
@@ -599,7 +702,7 @@ public class PanelEcosistema extends JPanel {
                     double escala = suave(tramo(f2, 0.45, 0.6));
                     double[] enNido = r == null ? casa : new double[] { r.getCenterX(), r.getCenterY() };
                     double[] pos = mezclar(enNido, casa, suave(tramo(f2, 0.6, 1)));
-                    encima.add(() -> dibujarIcono(g2, especie, Actividad.NACE, pos[0], pos[1], escala, 1f));
+                    encima.add(() -> icono(g2, especie, a.id(), Actividad.NACE, pos[0], pos[1], escala, 1f));
                     continue;
                 }
 
@@ -607,7 +710,7 @@ public class PanelEcosistema extends JPanel {
                 if (llegadas.contains(k)) {
                     double[] borde = bordeCercano(casa, ladoIcono(especie), altoEncabezado);
                     double[] pos = mezclar(borde, casa, suave(f1));
-                    encima.add(() -> dibujarIcono(g2, especie, a.actividad(), pos[0], pos[1], 1, 1f));
+                    encima.add(() -> icono(g2, especie, a.id(), a.actividad(), pos[0], pos[1], 1, 1f));
                     continue;
                 }
 
@@ -621,7 +724,7 @@ public class PanelEcosistema extends JPanel {
                     double[] pos = mezclar(desde, casa, suave(f1 / llega));
                     encima.add(() -> {
                         dibujarLineaObjetivo(g2, especie, pos, destino, f1, llega);
-                        dibujarIcono(g2, especie, Actividad.COME, pos[0], pos[1], 1, 1f);
+                        icono(g2, especie, a.id(), Actividad.COME, pos[0], pos[1], 1, 1f);
                     });
                     continue;
                 }
@@ -632,12 +735,12 @@ public class PanelEcosistema extends JPanel {
                     int lado = ladoIcono(especie);
                     double[] enNido = { r.getCenterX() + ladoEnNido.getOrDefault(k, 0) * lado * 0.4, r.getCenterY() };
                     double[] pos = mezclar(casa, enNido, idaYVuelta(f2, LLEGA, REGRESA));
-                    encima.add(() -> dibujarIcono(g2, especie, Actividad.REPRODUCE, pos[0], pos[1], 1, 1f));
+                    encima.add(() -> icono(g2, especie, a.id(), Actividad.REPRODUCE, pos[0], pos[1], 1, 1f));
                     continue;
                 }
 
                 double escala = aparecenHoy.contains(k) ? suave(t) : 1;
-                dibujarIcono(g2, especie, a.actividad(), casa[0], casa[1], escala, 1f);
+                icono(g2, especie, a.id(), a.actividad(), casa[0], casa[1], escala, 1f);
             }
         }
         encima.forEach(Runnable::run);
@@ -651,7 +754,7 @@ public class PanelEcosistema extends JPanel {
             double[] borde = bordeCercano(casa, ladoIcono(e.actor()), altoEncabezado);
             double[] pos = mezclar(casa, borde, suave(f1));
             float alfa = (float) (1 - tramo(f1, 0.7, 1));
-            dibujarIcono(g2, e.actor(), Actividad.DESCANSA, pos[0], pos[1], 1, alfa);
+            icono(g2, e.actor(), e.actorId(), Actividad.DESCANSA, pos[0], pos[1], 1, alfa);
         }
     }
 
