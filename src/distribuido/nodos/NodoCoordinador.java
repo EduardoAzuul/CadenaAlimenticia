@@ -257,7 +257,7 @@ public class NodoCoordinador extends Nodo {
         reloj.despertar();
     }
 
-    // Las regiones sin vecinas fijas migran a cualquiera de esta lista.
+    // Todas las regiones son vecinas de todas: migran a cualquiera de esta lista.
     private void difundirRegiones() {
         difundir(new Mensaje(TipoMensaje.REGIONES, COORDINADOR, null, reloj.getDiaActual())
                 .con("regiones", new ArrayList<>(regionesActivas())));

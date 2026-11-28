@@ -14,14 +14,14 @@ import distribuido.nodos.NodoRegion;
 // También se puede lanzar cada nodo con su propio main (NodoCoordinador, NodoRegion, NodoPanel).
 public class LanzadorLocal {
 
-    // vecinas vacía = todas las demás regiones activas (las avisa el coordinador).
-    public record DefinicionRegion(String nombre, List<String> vecinas, ConfigRegion config) {}
+    // Todas las regiones son vecinas de todas (la lista de activas la avisa el coordinador).
+    public record DefinicionRegion(String nombre, ConfigRegion config) {}
 
     public static void main(String[] args) throws InterruptedException {
         // La Pradera es fértil; en el Bosque caben pocas plantas, así que sus herbívoros migran.
         lanzar(5000, 150, 300, true, TasasReproduccion.porDefecto(), List.of(
-                new DefinicionRegion("Pradera", List.of("Bosque"), ConfigRegion.porDefecto()),
-                new DefinicionRegion("Bosque", List.of("Pradera"), ConfigRegion.pobre())));
+                new DefinicionRegion("Pradera", ConfigRegion.porDefecto()),
+                new DefinicionRegion("Bosque", ConfigRegion.pobre())));
     }
 
     // Bloquea unos cientos de ms mientras arrancan los nodos: no llamarlo desde el hilo de Swing.
@@ -53,7 +53,7 @@ public class LanzadorLocal {
             Thread.sleep(300);
         }
         for (DefinicionRegion r : regiones) {
-            NodoRegion region = new NodoRegion(r.nombre(), host, puerto, r.vecinas(), r.config());
+            NodoRegion region = new NodoRegion(r.nombre(), host, puerto, r.config());
             region.setRespaldo(respaldo);
             hilo(r.nombre(), region);
         }

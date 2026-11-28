@@ -1,7 +1,6 @@
 package distribuido.nodos;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -27,8 +26,6 @@ public class NodoRegion extends Nodo {
     private final ProtocoloMigracion migracion;
     private final ConfigRegion config;
     private volatile int tickActual = 0;
-    // Sin vecinas en la configuración = todas las demás regiones activas (las avisa el coordinador).
-    private final boolean vecinasAutomaticas;
     // Si el coordinador se cae, aquí se decide a quién reconectarse (null = no se intenta).
     private volatile Respaldo respaldo;
     // Regiones que anunció el coordinador: si una desaparece de la lista, se trata como caída.
@@ -42,7 +39,7 @@ public class NodoRegion extends Nodo {
         return t;
     });
 
-    public NodoRegion(String id, String host, int puerto, List<String> vecinos, ConfigRegion config) {
+    public NodoRegion(String id, String host, int puerto, ConfigRegion config) {
         super(id, host, puerto);
         this.config = config;
         this.region = new Region(id, Map.of(
@@ -53,8 +50,6 @@ public class NodoRegion extends Nodo {
                 config.nutrientesIniciales(),
                 Map.of(Especie.HERBIVORO, config.nidosHerbivoros(), Especie.DEPREDADOR, config.nidosDepredadores()),
                 config.capacidadCadaveres());
-        this.vecinasAutomaticas = vecinos.isEmpty();
-        this.region.setVecinas(vecinos);
         this.migracion = new ProtocoloMigracion(id, region, this::enviar, () -> tickActual);
         this.region.setPuertaMigracion(migracion);
     }
@@ -98,8 +93,7 @@ public class NodoRegion extends Nodo {
                 .con("equipo", Respaldo.EQUIPO);
         if (respaldo != null) registro.con("puertoRespaldo", respaldo.getPuertoRespaldo());
         enviar(registro);
-        log("Conectada a " + coordinador + ". Vecinas: "
-                + (vecinasAutomaticas ? "todas las regiones activas" : region.getVecinas()));
+        log("Conectada a " + coordinador + ". Vecinas: todas las regiones activas");
     }
 
     private void poblar() {
@@ -138,11 +132,10 @@ public class NodoRegion extends Nodo {
                 for (String r : activas) migracion.regionRecuperada(r);
                 regionesConocidas.clear();
                 regionesConocidas.addAll(activas);
-                if (vecinasAutomaticas) {
-                    List<String> otras = new ArrayList<>(m.getListaTextos("regiones"));
-                    otras.remove(id);
-                    region.setVecinas(otras);
-                }
+                // Todas son vecinas de todas: se puede migrar a cualquier otra región activa.
+                List<String> otras = new ArrayList<>(activas);
+                otras.remove(id);
+                region.setVecinas(otras);
             }
             case RECHAZADO -> {
                 log("El coordinador rechazó la región: " + m.getTexto("motivo"));
@@ -230,30 +223,29 @@ public class NodoRegion extends Nodo {
 
     public Region getRegion() { return region; }
 
-    // Uso: NodoRegion <nombre> <vecinas> [host] [puerto] [plantas] [herbívoros] [depredadores] [descomponedores]
+    // Uso: NodoRegion <nombre> [host] [puerto] [plantas] [herbívoros] [depredadores] [descomponedores]
     //                  [capPlantas] [capHerbívoros] [capDepredadores] [capDescomponedores]
     //                  [nidosHerbívoros] [nidosDepredadores] [nutrientesIniciales] [capCadaveres]
     public static void main(String[] args) {
-        if (args.length < 2) {
-            System.out.println("Uso: NodoRegion <nombre> <vecina1,vecina2> [host=localhost] [puerto=5000] "
+        if (args.length < 1) {
+            System.out.println("Uso: NodoRegion <nombre> [host=localhost] [puerto=5000] "
                     + "[plantas=20] [herbivoros=10] [depredadores=3] [descomponedores=5] "
                     + "[capPlantas=80] [capHerbivoros=60] [capDepredadores=15] [capDescomponedores=30] "
                     + "[nidosHerbivoros=6] [nidosDepredadores=3] [nutrientesIniciales=150] [capCadaveres=40]");
             return;
         }
         String nombre = args[0];
-        List<String> vecinas = Arrays.stream(args[1].split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
-        String host = args.length > 2 ? args[2] : "localhost";
-        int puerto = args.length > 3 ? Integer.parseInt(args[3]) : 5000;
+        String host = args.length > 1 ? args[1] : "localhost";
+        int puerto = args.length > 2 ? Integer.parseInt(args[2]) : 5000;
         ConfigRegion d = ConfigRegion.porDefecto();
         ConfigRegion config = new ConfigRegion(
-                entero(args, 4, d.plantas()), entero(args, 5, d.herbivoros()),
-                entero(args, 6, d.depredadores()), entero(args, 7, d.descomponedores()),
-                entero(args, 8, d.capacidadPlantas()), entero(args, 9, d.capacidadHerbivoros()),
-                entero(args, 10, d.capacidadDepredadores()), entero(args, 11, d.capacidadDescomponedores()),
-                entero(args, 12, d.nidosHerbivoros()), entero(args, 13, d.nidosDepredadores()),
-                entero(args, 14, d.nutrientesIniciales()), entero(args, 15, d.capacidadCadaveres()));
-        new NodoRegion(nombre, host, puerto, vecinas, config).run();
+                entero(args, 3, d.plantas()), entero(args, 4, d.herbivoros()),
+                entero(args, 5, d.depredadores()), entero(args, 6, d.descomponedores()),
+                entero(args, 7, d.capacidadPlantas()), entero(args, 8, d.capacidadHerbivoros()),
+                entero(args, 9, d.capacidadDepredadores()), entero(args, 10, d.capacidadDescomponedores()),
+                entero(args, 11, d.nidosHerbivoros()), entero(args, 12, d.nidosDepredadores()),
+                entero(args, 13, d.nutrientesIniciales()), entero(args, 14, d.capacidadCadaveres()));
+        new NodoRegion(nombre, host, puerto, config).run();
     }
 
     private static int entero(String[] args, int i, int porDefecto) {

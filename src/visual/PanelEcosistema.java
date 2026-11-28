@@ -44,7 +44,7 @@ import modelo.VistaCadaver;
 //
 // Cada día se anima en dos mitades (duran lo que la pausa entre días del panel inicial):
 //   1a mitad: comida. La vaca camina a la planta que se come, el lobo corre a la vaca que caza,
-//             el descomponedor va al cadáver, y ahí se quedan; los que migran salen por el borde y los que llegan entran.
+//             el descomponedor va al cadáver, y ahí se quedan; los que migran se van en combi y los que llegan se bajan de otra.
 //   2a mitad: nidos. Las parejas caminan a su nido, nace la cría y sale caminando a su lugar.
 // Mientras van hacia su objetivo se ve una línea punteada; al llegar salen partículas (+energía,
 // hojitas, corazón, nutriente que vuela a la barra). Los cadáveres se dibujan donde vivía el
@@ -55,6 +55,9 @@ public class PanelEcosistema extends JPanel {
     private static final int ALTO_FILA_LEYENDA = 22;
     private static final int ALTO_BARRA = 22;
     private static final int LADO_NIDO = 34;
+    // Combi de los migrantes: ancho máximo y en qué parte del día llega, arranca y se va.
+    private static final int ANCHO_COMBI = 150;
+    private static final double COMBI_LLEGA = 0.15, COMBI_ARRANCA = 0.55, COMBI_SE_FUE = 0.8;
     private static final Especie[] ESPECIES_CON_NIDO = { Especie.HERBIVORO, Especie.DEPREDADOR };
     private static final Especie[] ANIMALES = { Especie.HERBIVORO, Especie.DEPREDADOR };
 
@@ -92,6 +95,8 @@ public class PanelEcosistema extends JPanel {
     private final Map<String, EventoVisual> comidaPorActor = new HashMap<>();   // COMIO_PLANTA, CAZO, DESCOMPUSO
     private final Map<String, EventoVisual> nacimientos = new HashMap<>();
     private final Set<String> llegadas = new HashSet<>();
+    // Orden de bajada de la combi de los que llegaron hoy (clave -> índice).
+    private final Map<String, Integer> ordenLlegada = new HashMap<>();
     private final Map<String, Integer> ladoEnNido = new HashMap<>();             // -1/0/+1 junto a la pareja
     private final Set<String> aparecenHoy = new HashSet<>();                    // nuevos sin nacer en nido (brotes, etc.)
     private Set<String> vivosAyer = null;                                       // null = primer día
@@ -308,12 +313,16 @@ public class PanelEcosistema extends JPanel {
         comidaPorActor.clear();
         nacimientos.clear();
         llegadas.clear();
+        ordenLlegada.clear();
         for (EventoVisual e : eventos) {
             String k = clave(e.actor(), e.actorId());
             switch (e.tipo()) {
                 case COMIO_PLANTA, CAZO, DESCOMPUSO -> comidaPorActor.put(k, e);
                 case NACIO -> nacimientos.put(k, e);
-                case LLEGO -> llegadas.add(k);
+                case LLEGO -> {
+                    llegadas.add(k);
+                    ordenLlegada.putIfAbsent(k, ordenLlegada.size());
+                }
                 case MIGRO -> { }
             }
         }
@@ -517,7 +526,7 @@ public class PanelEcosistema extends JPanel {
         if (hayAnimales) {
             dibujarPresas(g2, altoEncabezado, f1);
             dibujarAnimales(g2, altoEncabezado, nidos, t, f1, f2);
-            dibujarMigrantes(g2, altoEncabezado, f1);
+            dibujarMigrantes(g2, altoEncabezado, t, f1);
         } else {
             dibujarPorConteo(g2, Especie.HERBIVORO, altoEncabezado);
             dibujarPorConteo(g2, Especie.DEPREDADOR, altoEncabezado);
@@ -728,7 +737,16 @@ public class PanelEcosistema extends JPanel {
                     continue;
                 }
 
-                // Llegó de otra región: entra por el borde más cercano a su lugar.
+                // Llegó de otra región: se baja de la combi de llegada y camina a su lugar
+                // (sin la imagen de la combi, entra por el borde más cercano).
+                if (llegadas.contains(k) && hayCombi()) {
+                    double f = bajada(ordenLlegada.getOrDefault(k, 0), t);
+                    if (f <= 0) continue; // todavía viene en la combi
+                    double[] pos = mezclar(puertaCombi(false, altoEncabezado), casa, suave(f));
+                    double escala = 0.5 + 0.5 * tramo(f, 0, 0.15);
+                    encima.add(() -> icono(g2, especie, a.id(), a.actividad(), pos[0], pos[1], escala, 1f));
+                    continue;
+                }
                 if (llegadas.contains(k)) {
                     double[] borde = bordeCercano(casa, ladoIcono(especie), altoEncabezado);
                     double[] pos = mezclar(borde, casa, suave(f1));
@@ -768,16 +786,125 @@ public class PanelEcosistema extends JPanel {
         encima.forEach(Runnable::run);
     }
 
-    // Los que se fueron hoy a otra región: caminan al borde más cercano y salen.
-    private void dibujarMigrantes(Graphics2D g2, int altoEncabezado, double f1) {
+    // Migraciones en combi (Assets/Combi.png). Hay dos combis, ambas entran por la izquierda,
+    // se paran, y se van por la derecha:
+    //   - la de salida, abajo: los que se van hoy caminan a la puerta y se suben;
+    //   - la de llegada, arriba: los que llegaron hoy se bajan y caminan a su lugar
+    //     (eso se dibuja en dibujarAnimales, con puertaCombi y bajada).
+    // Sin la imagen, los que se van caminan al borde más cercano y salen como antes.
+    private void dibujarMigrantes(Graphics2D g2, int altoEncabezado, double t, double f1) {
+        List<EventoVisual> migrantes = new ArrayList<>();
         for (EventoVisual e : eventos) {
-            if (e.tipo() != EventoVisual.Tipo.MIGRO || f1 >= 1) continue;
-            double[] casa = centro(e.actor(), e.actorId(), altoEncabezado);
-            double[] borde = bordeCercano(casa, ladoIcono(e.actor()), altoEncabezado);
-            double[] pos = mezclar(casa, borde, suave(f1));
-            float alfa = (float) (1 - tramo(f1, 0.7, 1));
-            icono(g2, e.actor(), e.actorId(), Actividad.DESCANSA, pos[0], pos[1], 1, alfa);
+            if (e.tipo() == EventoVisual.Tipo.MIGRO) migrantes.add(e);
         }
+        if (!hayCombi()) {
+            for (EventoVisual e : migrantes) {
+                if (f1 >= 1) break;
+                double[] casa = centro(e.actor(), e.actorId(), altoEncabezado);
+                double[] borde = bordeCercano(casa, ladoIcono(e.actor()), altoEncabezado);
+                double[] pos = mezclar(casa, borde, suave(f1));
+                float alfa = (float) (1 - tramo(f1, 0.7, 1));
+                icono(g2, e.actor(), e.actorId(), Actividad.DESCANSA, pos[0], pos[1], 1, alfa);
+            }
+            return;
+        }
+        if (t >= COMBI_SE_FUE) return;
+
+        if (!llegadas.isEmpty()) {
+            dibujarCombi(g2, false, altoEncabezado, t, "Llegaron: " + llegadas.size());
+        }
+        if (migrantes.isEmpty()) return;
+
+        // Primero los que caminan (quedan detrás de la combi al subirse).
+        double[] puerta = puertaCombi(true, altoEncabezado);
+        int aBordo = 0;
+        for (int i = 0; i < migrantes.size(); i++) {
+            EventoVisual e = migrantes.get(i);
+            double f = subida(i, t);
+            if (f >= 0.85) aBordo++;
+            if (f >= 1) continue;
+            double[] casa = centro(e.actor(), e.actorId(), altoEncabezado);
+            double[] pos = mezclar(casa, puerta, suave(f));
+            double escala = 1 - 0.5 * tramo(f, 0.8, 1);
+            float alfa = (float) (1 - tramo(f, 0.85, 1));
+            icono(g2, e.actor(), e.actorId(), Actividad.DESCANSA, pos[0], pos[1], escala, alfa);
+        }
+        dibujarCombi(g2, true, altoEncabezado, t, aBordo > 0 ? "Migrando: " + aBordo : null);
+    }
+
+    private boolean hayCombi() {
+        return ImagenesEspecie.combi(anchoCombi()) != null;
+    }
+
+    private int anchoCombi() {
+        return Math.max(60, Math.min(ANCHO_COMBI, getWidth() / 4));
+    }
+
+    // Dónde se para cada combi: la de salida abajo, la de llegada arriba (bajo el encabezado).
+    private double[] paradaCombi(boolean salida, int altoEncabezado) {
+        BufferedImage combi = ImagenesEspecie.combi(anchoCombi());
+        int alto = combi == null ? 0 : combi.getHeight();
+        return salida
+                ? new double[] { getWidth() * 0.45, getHeight() - alto / 2.0 - 6 }
+                : new double[] { getWidth() * 0.55, altoEncabezado + alto / 2.0 + 4 };
+    }
+
+    // La puerta lateral queda como a un tercio del frente hacia atrás.
+    private double[] puertaCombi(boolean salida, int altoEncabezado) {
+        double[] p = paradaCombi(salida, altoEncabezado);
+        BufferedImage combi = ImagenesEspecie.combi(anchoCombi());
+        int alto = combi == null ? 0 : combi.getHeight();
+        return new double[] { p[0] - anchoCombi() * 0.12, p[1] + alto * 0.05 };
+    }
+
+    // Entra frenando, se para y arranca acelerando; con un letrero (arriba la de salida,
+    // abajo la de llegada para no tapar el encabezado).
+    private void dibujarCombi(Graphics2D g2, boolean salida, int altoEncabezado, double t, String letrero) {
+        int ancho = anchoCombi();
+        BufferedImage combi = ImagenesEspecie.combi(ancho);
+        int alto = combi.getHeight();
+        double[] parada = paradaCombi(salida, altoEncabezado);
+        double x;
+        if (t < COMBI_LLEGA) {
+            x = -ancho / 2.0 + (parada[0] + ancho / 2.0) * suave(t / COMBI_LLEGA);
+        } else if (t < COMBI_ARRANCA) {
+            x = parada[0];
+        } else {
+            double p = tramo(t, COMBI_ARRANCA, COMBI_SE_FUE);
+            x = parada[0] + (getWidth() + ancho / 2.0 - parada[0]) * p * p;
+        }
+        boolean enMovimiento = t < COMBI_LLEGA || t >= COMBI_ARRANCA;
+        double brinco = enMovimiento ? Math.abs(Math.sin(t * 90)) * 2 : 0;
+        int ix = (int) Math.round(x - ancho / 2.0);
+        int iy = (int) Math.round(parada[1] - alto / 2.0 - brinco);
+        g2.setColor(new Color(0, 0, 0, 60));
+        g2.fillOval(ix + ancho / 12, iy + alto - 8, ancho * 5 / 6, 10);
+        g2.drawImage(combi, ix, iy, null);
+
+        if (letrero == null) return;
+        g2.setFont(getFont().deriveFont(Font.BOLD, 11f));
+        int tw = g2.getFontMetrics().stringWidth(letrero);
+        int bx = ix + (ancho - tw) / 2 - 5;
+        int by = salida ? iy - 18 : iy + alto + 2;
+        g2.setColor(new Color(255, 255, 255, 220));
+        g2.fillRoundRect(bx, by, tw + 10, 16, 8, 8);
+        g2.setColor(new Color(40, 90, 110));
+        g2.drawRoundRect(bx, by, tw + 10, 16, 8, 8);
+        g2.drawString(letrero, bx + 5, by + 12);
+    }
+
+    // Avance del i-ésimo migrante hacia la puerta (0 = en su lugar, 1 = arriba). Salen un poco
+    // desfasados para no caminar todos juntos, y todos suben antes de que arranque la combi.
+    private static double subida(int i, double t) {
+        double desfase = (i % 6) * 0.025;
+        return tramo(t, COMBI_LLEGA * 0.6 + desfase, COMBI_ARRANCA - 0.165 + desfase);
+    }
+
+    // Avance del i-ésimo que llegó, de la puerta de la combi a su lugar (0 = sigue arriba).
+    // Se bajan ya parada la combi, uno tras otro.
+    private static double bajada(int i, double t) {
+        double desfase = (i % 6) * 0.025;
+        return tramo(t, COMBI_LLEGA + desfase, COMBI_LLEGA + 0.3 + desfase);
     }
 
     private static Rectangle nido(Map<Especie, List<Rectangle>> nidos, Especie especie, int indice) {

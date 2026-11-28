@@ -62,6 +62,20 @@ public final class ImagenesEspecie {
         return icono;
     }
 
+    // La combi en la que se van los que migran (PNG con fondo transparente), de "ancho" px.
+    // null si no está la imagen.
+    public static BufferedImage combi(int ancho) {
+        String clave = "Combi.png@" + ancho;
+        if (iconos.containsKey(clave)) {
+            return iconos.get(clave);
+        }
+        BufferedImage original = cargar("Combi.png");
+        BufferedImage combi = original == null ? null
+                : reducir(original, ancho, Math.max(1, ancho * original.getHeight() / original.getWidth()));
+        iconos.put(clave, combi);
+        return combi;
+    }
+
     // El pasto y el descomponedor tienen fondo blanco: se ven enteros sobre un círculo blanco.
     // Las fotos de animales llenan el círculo (se recortan las orillas).
     private static boolean seVeEntera(Especie especie) {
@@ -116,7 +130,8 @@ public final class ImagenesEspecie {
         do {
             cw = Math.max(w, cw / 2);
             ch = Math.max(h, ch / 2);
-            BufferedImage siguiente = new BufferedImage(cw, ch, BufferedImage.TYPE_INT_RGB);
+            BufferedImage siguiente = new BufferedImage(cw, ch,
+                    img.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
             Graphics2D g = siguiente.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);

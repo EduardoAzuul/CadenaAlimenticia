@@ -11,7 +11,6 @@ import java.awt.Insets;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.EnumMap;
 import java.util.List;
@@ -46,13 +45,12 @@ import region.Region;
 // Ventana de inicio: se configuran el sistema y las regiones, y se arranca la simulación.
 public class PanelInicio extends JFrame {
     private static final String[] COLUMNAS = {
-        "Nombre", "Vecinas (vacío = todas)", "Plantas", "Herbívoros", "Depredadores", "Descomp.",
+        "Nombre", "Plantas", "Herbívoros", "Depredadores", "Descomp.",
         "Cap. plantas", "Cap. herbívoros", "Cap. depred.", "Cap. descomp.",
         "Nidos herb.", "Nidos depred.", "Nutrientes iniciales", "Máx. cadáveres"
     };
     private static final int COL_NOMBRE = 0;
-    private static final int COL_VECINAS = 1;
-    private static final int PRIMERA_COL_NUMERICA = 2;
+    private static final int PRIMERA_COL_NUMERICA = 1;
 
     private final JSpinner puerto = new JSpinner(new SpinnerNumberModel(5000, 1024, 65535, 1));
     private final JSpinner dias = new JSpinner(new SpinnerNumberModel(150, 1, 100_000, 10));
@@ -81,7 +79,6 @@ public class PanelInicio extends JFrame {
         tabla = new JTable(modelo);
         tabla.setRowHeight(24);
         tabla.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
-        tabla.getColumnModel().getColumn(COL_VECINAS).setPreferredWidth(170);
         tabla.getColumnModel().getColumn(COLUMNAS.length - 2).setPreferredWidth(140);
         restaurarRegiones();
 
@@ -288,8 +285,8 @@ public class PanelInicio extends JFrame {
         detenerEdicion();
         modelo.setRowCount(0);
         ConfigRegion d = ConfigRegion.porDefecto();
-        agregarFila("Pradera", "Bosque", d);
-        agregarFila("Bosque", "Pradera", ConfigRegion.pobre());
+        agregarFila("Pradera", d);
+        agregarFila("Bosque", ConfigRegion.pobre());
     }
 
     private void agregarRegion() {
@@ -297,7 +294,7 @@ public class PanelInicio extends JFrame {
         Set<String> usados = new HashSet<>(nombres());
         int n = modelo.getRowCount() + 1;
         while (usados.contains("Region" + n)) n++;
-        agregarFila("Region" + n, "", ConfigRegion.porDefecto());
+        agregarFila("Region" + n, ConfigRegion.porDefecto());
     }
 
     private void quitarRegion() {
@@ -307,9 +304,9 @@ public class PanelInicio extends JFrame {
         if (fila >= 0) modelo.removeRow(fila);
     }
 
-    private void agregarFila(String nombre, String vecinas, ConfigRegion c) {
+    private void agregarFila(String nombre, ConfigRegion c) {
         modelo.addRow(new Object[] {
-            nombre, vecinas, c.plantas(), c.herbivoros(), c.depredadores(), c.descomponedores(),
+            nombre, c.plantas(), c.herbivoros(), c.depredadores(), c.descomponedores(),
             c.capacidadPlantas(), c.capacidadHerbivoros(), c.capacidadDepredadores(), c.capacidadDescomponedores(),
             c.nidosHerbivoros(), c.nidosDepredadores(), c.nutrientesIniciales(), c.capacidadCadaveres()
         });
@@ -408,31 +405,9 @@ public class PanelInicio extends JFrame {
                 throw new IllegalArgumentException("Los nutrientes iniciales de " + nombre
                         + " no pueden pasar de " + Region.CAPACIDAD_NUTRIENTES + ".");
             }
-            regiones.add(new DefinicionRegion(nombre, leerVecinas(i, nombre, nombres), config));
+            regiones.add(new DefinicionRegion(nombre, config));
         }
         return regiones;
-    }
-
-    // Vacía = todas las demás regiones activas, también las de otras computadoras
-    // (el coordinador manda la lista conforme se conectan).
-    private List<String> leerVecinas(int fila, String nombre, List<String> nombres) {
-        Object celda = modelo.getValueAt(fila, COL_VECINAS);
-        String texto = celda == null ? "" : celda.toString().trim();
-        if (texto.isEmpty()) {
-            return List.of();
-        }
-        // Con otras computadoras, una vecina puede ser una región que no está en esta tabla.
-        boolean hayRemotas = modoUnirse.isSelected() || (Integer) regionesRemotas.getValue() > 0;
-        List<String> vecinas = Arrays.stream(texto.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
-        for (String v : vecinas) {
-            if (v.equals(nombre)) {
-                throw new IllegalArgumentException(nombre + " no puede ser vecina de sí misma.");
-            }
-            if (!hayRemotas && !nombres.contains(v)) {
-                throw new IllegalArgumentException("La vecina \"" + v + "\" de " + nombre + " no existe.");
-            }
-        }
-        return vecinas;
     }
 
     private static void revisarCapacidad(String region, String especie, int iniciales, int capacidad) {
