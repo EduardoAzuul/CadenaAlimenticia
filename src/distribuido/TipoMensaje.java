@@ -17,5 +17,7 @@ public enum TipoMensaje {
     MIGRATION_ARRIVED,   // destino -> origen: ya llegó (fase 3)
     MIGRATION_CANCEL,    // origen -> destino: ya no va, libera la reserva
     REGION_CAIDA,        // coordinador -> todos: una región dejó de responder
+    TERMINAR,            // panel -> coordinador: el usuario pidió terminar la simulación
+    METEORITO,           // coordinador -> todos: cae el meteorito (después llega FIN)
     FIN                  // coordinador -> todos: terminó la simulación
 }

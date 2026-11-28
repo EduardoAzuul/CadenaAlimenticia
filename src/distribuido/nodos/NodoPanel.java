@@ -81,7 +81,12 @@ public class NodoPanel extends Nodo {
                 if (v != null) v.marcarCaida();
                 totales.marcarCaida(m.getTexto("region"));
             }
+            case METEORITO -> {
+                log("¡Cae un meteorito!");
+                ventanas.values().forEach(VentanaRegion::caeMeteorito);
+            }
             case FIN -> {
+                ventanas.values().forEach(VentanaRegion::simulacionTerminada);
                 log("Fin de la simulación: abriendo resultados (las ventanas se quedan abiertas)");
                 VentanaResultados.mostrar(historial);
                 activo = false;
@@ -102,6 +107,7 @@ public class NodoPanel extends Nodo {
                 stats.getMuertes()));
         VentanaRegion ventana = ventanas.computeIfAbsent(region, nombre -> {
             VentanaRegion v = new VentanaRegion(nombre);
+            v.setAlTerminar(this::pedirTerminar);
             v.setLocation(40 + ventanas.size() * 520, 40);
             v.mostrar();
             return v;
@@ -124,6 +130,13 @@ public class NodoPanel extends Nodo {
 
     public void mostrar() {
         ventanas.values().forEach(VentanaRegion::mostrar);
+    }
+
+    // Botón "Terminar simulación" de cualquier ventana: lo decide el coordinador, que avisa
+    // a todas las computadoras (METEORITO) y luego manda FIN.
+    private void pedirTerminar() {
+        ConexionTCP c = conexiones.get(COORDINADOR);
+        if (c != null) c.enviar(new Mensaje(TipoMensaje.TERMINAR, id, COORDINADOR, 0));
     }
 
     // Uso: NodoPanel [host] [puerto]

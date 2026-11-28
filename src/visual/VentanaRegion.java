@@ -1,8 +1,17 @@
 package visual;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
 import modelo.Especie;
@@ -20,12 +29,25 @@ public class VentanaRegion extends JFrame {
     private final TablaBuferes buferes = new TablaBuferes();
     private final JFrame ventanaTabla;
     private final String nombreRegion;
+    // Barra de abajo con "Terminar simulación"; solo se ve si alguien puede terminarla.
+    private final JPanel barra = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+    private final JButton terminar = new JButton("Terminar simulación");
+    private Runnable alTerminar;
 
     public VentanaRegion(String nombreRegion) {
         super("Región: " + nombreRegion);
         this.nombreRegion = nombreRegion;
         panel = new PanelEcosistema(nombreRegion.hashCode());
-        add(panel);
+        add(panel, BorderLayout.CENTER);
+        BufferedImage roca = ImagenesEspecie.meteorito(26);
+        if (roca != null) terminar.setIcon(new ImageIcon(roca));
+        terminar.setFont(terminar.getFont().deriveFont(Font.BOLD));
+        terminar.setForeground(new Color(170, 40, 20));
+        terminar.setToolTipText("Termina la simulación en todas las regiones y computadoras");
+        terminar.addActionListener(e -> confirmarTerminar());
+        barra.add(terminar);
+        barra.setVisible(false);
+        add(barra, BorderLayout.SOUTH);
         pack();
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
@@ -101,6 +123,41 @@ public class VentanaRegion extends JFrame {
     public void actualizarBuferes(List<VistaBufer> lista) {
         if (lista == null) return;
         SwingUtilities.invokeLater(() -> buferes.setBuferes(lista));
+    }
+
+    // Quién termina la simulación (el panel avisa al coordinador). Muestra el botón.
+    public void setAlTerminar(Runnable alTerminar) {
+        SwingUtilities.invokeLater(() -> {
+            this.alTerminar = alTerminar;
+            barra.setVisible(alTerminar != null);
+            pack();
+        });
+    }
+
+    private void confirmarTerminar() {
+        int r = JOptionPane.showConfirmDialog(this,
+                "¿Terminar la simulación?\nCaerá un meteorito sobre todas las regiones (también las de otras computadoras).",
+                "Terminar simulación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (r != JOptionPane.YES_OPTION || alTerminar == null) return;
+        terminar.setEnabled(false);
+        terminar.setText("Cayendo meteorito...");
+        alTerminar.run();
+    }
+
+    // El coordinador anunció el meteorito (lo haya pedido esta ventana u otra).
+    public void caeMeteorito() {
+        SwingUtilities.invokeLater(() -> {
+            panel.lanzarMeteorito();
+            terminar.setEnabled(false);
+            terminar.setText("Cayó un meteorito");
+        });
+    }
+
+    public void simulacionTerminada() {
+        SwingUtilities.invokeLater(() -> {
+            terminar.setEnabled(false);
+            if (!terminar.getText().startsWith("Cayó")) terminar.setText("Simulación terminada");
+        });
     }
 
     public void marcarCaida() {

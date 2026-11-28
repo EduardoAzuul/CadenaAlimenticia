@@ -9,6 +9,9 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.MultipleGradientPaint;
+import java.awt.RadialGradientPaint;
+import java.awt.geom.Point2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
@@ -57,6 +60,8 @@ public class PanelEcosistema extends JPanel {
     private static final int LADO_NIDO = 34;
     // Combi de los migrantes: ancho máximo y en qué parte del día llega, arranca y se va.
     private static final int ANCHO_COMBI = 150;
+    // Meteorito del botón "Terminar simulación": cae, explota y deja el cráter.
+    private static final long DURACION_METEORITO_MS = 3200;
     private static final double COMBI_LLEGA = 0.15, COMBI_ARRANCA = 0.55, COMBI_SE_FUE = 0.8;
     private static final Especie[] ESPECIES_CON_NIDO = { Especie.HERBIVORO, Especie.DEPREDADOR };
     private static final Especie[] ANIMALES = { Especie.HERBIVORO, Especie.DEPREDADOR };
@@ -119,6 +124,7 @@ public class PanelEcosistema extends JPanel {
 
     // ---- Animación ----
     private long inicioDia = 0;
+    private long inicioMeteorito = -1; // -1 = no ha caído
     private long duracionDia = 0; // 0 = sin animar
     private final Timer animacion = new Timer(30, e -> repaint());
     private final Map<Integer, BufferedImage> iconosSecos = new HashMap<>();
@@ -470,6 +476,19 @@ public class PanelEcosistema extends JPanel {
 
     // ================= Tiempo =================
 
+    // Botón "Terminar simulación": cae el meteorito sobre esta región (una sola vez).
+    public void lanzarMeteorito() {
+        if (inicioMeteorito >= 0) return;
+        inicioMeteorito = System.currentTimeMillis();
+        if (!animacion.isRunning()) animacion.start();
+    }
+
+    // -1 = no ha caído; 0..1 = cayendo/explotando; 1 = ya quedó el cráter.
+    private double avanceMeteorito() {
+        if (inicioMeteorito < 0) return -1;
+        return Math.min(1, (double) (System.currentTimeMillis() - inicioMeteorito) / DURACION_METEORITO_MS);
+    }
+
     // Avance del día: 0 = recién llegó, 1 = terminó la animación.
     private double avanceDia() {
         if (duracionDia <= 0) return 1;
@@ -549,8 +568,10 @@ public class PanelEcosistema extends JPanel {
         dibujarLeyenda(g2, true);
         dibujarBarra(g2, altoLeyenda, "Biomasa", biomasa, biomasaMax, ColoresEspecie.BIOMASA);
         dibujarBarra(g2, altoLeyenda + ALTO_BARRA, "Nutrientes", nutrientes, nutrientesMax, ColoresEspecie.NUTRIENTES);
+        double m = avanceMeteorito();
+        if (m >= 0) dibujarMeteorito(g2, altoEncabezado, m);
 
-        if (t >= 1 && animacion.isRunning()) {
+        if (t >= 1 && (m < 0 || m >= 1) && animacion.isRunning()) {
             animacion.stop();
         }
     }
@@ -948,6 +969,112 @@ public class PanelEcosistema extends JPanel {
         g2.setColor(lancha ? new Color(30, 80, 160) : new Color(40, 90, 110));
         g2.drawRoundRect(bx, by, tw + 10, 16, 8, 8);
         g2.drawString(letrero, bx + 5, by + 12);
+    }
+
+    // El meteorito entra por arriba a la derecha y cae al centro (0-0.4), destello y onda
+    // expansiva (0.4-0.8), y queda el cráter ardiendo con la región oscurecida y un letrero.
+    private void dibujarMeteorito(Graphics2D g2, int altoEncabezado, double m) {
+        int w = getWidth(), h = getHeight();
+        double ix = w * 0.5, iy = altoEncabezado + (h - altoEncabezado) * 0.55;
+        double cae = tramo(m, 0, 0.4);
+        double impacto = tramo(m, 0.4, 1);
+        Composite antes = g2.getComposite();
+        Stroke trazo = g2.getStroke();
+
+        // Región quemada (se oscurece después del impacto).
+        if (m >= 0.4) {
+            float oscuro = (float) (0.5 * tramo(m, 0.42, 0.8));
+            g2.setColor(new Color(50, 15, 5, Math.round(oscuro * 255)));
+            g2.fillRect(0, altoEncabezado, w, h - altoEncabezado);
+
+            // Cráter con brillo de fuego que parpadea.
+            double rc = Math.min(w, h - altoEncabezado) * 0.22 * suave(tramo(m, 0.4, 0.55));
+            if (rc > 1) {
+                float parpadeo = (float) (0.75 + 0.25 * Math.sin(System.currentTimeMillis() / 90.0));
+                float r = (float) (rc * 2.2);
+                g2.setPaint(new RadialGradientPaint(new Point2D.Double(ix, iy), r, new float[] { 0f, 0.45f, 1f },
+                        new Color[] { new Color(255, 170, 40, Math.round(200 * parpadeo)),
+                                new Color(230, 80, 20, Math.round(110 * parpadeo)), new Color(200, 40, 0, 0) },
+                        MultipleGradientPaint.CycleMethod.NO_CYCLE));
+                g2.fill(new java.awt.geom.Ellipse2D.Double(ix - r, iy - r * 0.6, 2 * r, 1.2 * r));
+                g2.setColor(new Color(45, 30, 25));
+                g2.fill(new java.awt.geom.Ellipse2D.Double(ix - rc, iy - rc * 0.45, 2 * rc, 0.9 * rc));
+                g2.setColor(new Color(255, 120, 30, 220));
+                g2.setStroke(new BasicStroke(3f));
+                g2.draw(new java.awt.geom.Ellipse2D.Double(ix - rc, iy - rc * 0.45, 2 * rc, 0.9 * rc));
+            }
+
+            // Onda expansiva.
+            double onda = tramo(m, 0.4, 0.8);
+            if (onda > 0 && onda < 1) {
+                double ro = Math.hypot(w, h) * suave(onda);
+                g2.setColor(new Color(255, 150, 40, (int) Math.round(200 * (1 - onda))));
+                g2.setStroke(new BasicStroke((float) (14 * (1 - onda) + 2)));
+                g2.draw(new java.awt.geom.Ellipse2D.Double(ix - ro, iy - ro * 0.7, 2 * ro, 1.4 * ro));
+            }
+
+            // Chispas y piedras que salen volando.
+            double vuelo = tramo(m, 0.4, 0.95);
+            if (vuelo > 0 && vuelo < 1) {
+                SplittableRandom rnd = new SplittableRandom(semilla);
+                for (int i = 0; i < 40; i++) {
+                    double ang = rnd.nextDouble(Math.PI * 2);
+                    double vel = rnd.nextDouble(0.25, 0.7) * Math.max(w, h);
+                    double px = ix + Math.cos(ang) * vel * vuelo;
+                    double py = iy + Math.sin(ang) * vel * vuelo * 0.7 + 120 * vuelo * vuelo;
+                    int tam = 3 + rnd.nextInt(5);
+                    g2.setColor(i % 3 == 0 ? new Color(70, 50, 40, (int) (230 * (1 - vuelo)))
+                            : new Color(255, 140 + rnd.nextInt(100), 30, (int) (230 * (1 - vuelo))));
+                    g2.fillOval((int) px - tam / 2, (int) py - tam / 2, tam, tam);
+                }
+            }
+
+            // Destello.
+            float destello = (float) (1 - tramo(m, 0.4, 0.58));
+            if (destello > 0) {
+                g2.setColor(new Color(255, 245, 210, Math.round(230 * destello)));
+                g2.fillRect(0, 0, w, h);
+            }
+        }
+
+        // La roca cayendo (la imagen tiene la roca abajo a la izquierda y la cola arriba a la derecha).
+        if (cae < 1) {
+            int ancho = Math.max(120, (int) (w * 0.5));
+            BufferedImage roca = ImagenesEspecie.meteorito(ancho);
+            double p = cae * cae; // acelera
+            double rx = (w * 1.1) + (ix - w * 1.1) * p;
+            double ry = (altoEncabezado - h * 0.35) + (iy - (altoEncabezado - h * 0.35)) * p;
+            if (roca != null) {
+                g2.drawImage(roca, (int) Math.round(rx - roca.getWidth() * 0.12),
+                        (int) Math.round(ry - roca.getHeight() * 0.85), null);
+            } else {
+                g2.setColor(new Color(240, 110, 30));
+                g2.fillOval((int) rx - 25, (int) ry - 25, 50, 50);
+            }
+        }
+
+        // Letrero final.
+        float letrero = (float) tramo(m, 0.6, 0.85);
+        if (letrero > 0) {
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, letrero));
+            String[] lineas = { "¡Cayó un meteorito!", "Simulación terminada" };
+            float[] tamanos = { 22f, 15f };
+            int y = altoEncabezado + 34;
+            for (int i = 0; i < lineas.length; i++) {
+                g2.setFont(getFont().deriveFont(Font.BOLD, tamanos[i]));
+                int tw = g2.getFontMetrics().stringWidth(lineas[i]);
+                int x = (w - tw) / 2;
+                g2.setColor(new Color(40, 10, 0, 200));
+                for (int dx = -2; dx <= 2; dx += 2) for (int dy = -2; dy <= 2; dy += 2) {
+                    g2.drawString(lineas[i], x + dx, y + dy);
+                }
+                g2.setColor(i == 0 ? new Color(255, 200, 80) : Color.WHITE);
+                g2.drawString(lineas[i], x, y);
+                y += (int) (tamanos[i] + 10);
+            }
+        }
+        g2.setComposite(antes);
+        g2.setStroke(trazo);
     }
 
     // Avance del i-ésimo migrante hacia la puerta (0 = en su lugar, 1 = arriba). Salen un poco

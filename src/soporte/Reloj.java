@@ -18,6 +18,10 @@ public class Reloj implements Runnable {
     private final long pausaMs; // solo para que se pueda ver en el panel
     private int diaActual = 0;
     private final Set<String> tickDone = new HashSet<>();
+    // El usuario terminó la simulación (botón del meteorito): no se empiezan más días.
+    private boolean terminadaPorMeteorito = false;
+    // Tiempo para que los paneles animen el meteorito antes del FIN (que abre los resultados).
+    public static final long DURACION_METEORITO_MS = 3500;
 
     public Reloj(NodoCoordinador coordinador, int dias, long pausaMs) {
         this(coordinador, dias, pausaMs, 0);
@@ -36,7 +40,7 @@ public class Reloj implements Runnable {
     @Override
     public void run() {
         coordinador.esperarRegiones();
-        while (diaActual < dias) {
+        while (diaActual < dias && !terminadaPorMeteorito()) {
             if (coordinador.regionesActivas().isEmpty()) {
                 coordinador.log("No quedan regiones activas");
                 break;
@@ -52,8 +56,25 @@ public class Reloj implements Runnable {
                 return;
             }
         }
+        if (terminadaPorMeteorito()) {
+            try {
+                Thread.sleep(DURACION_METEORITO_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         coordinador.finalizar();
     }
+
+    // true solo la primera vez (si ya se había pedido, no se vuelve a anunciar).
+    public synchronized boolean terminarConMeteorito() {
+        if (terminadaPorMeteorito) return false;
+        terminadaPorMeteorito = true;
+        notifyAll(); // que no se quede esperando la barrera del día
+        return true;
+    }
+
+    public synchronized boolean terminadaPorMeteorito() { return terminadaPorMeteorito; }
 
     public void pasarDia() {
         synchronized (this) {
@@ -83,7 +104,7 @@ public class Reloj implements Runnable {
         long limite = System.currentTimeMillis() + TIMEOUT_DIA_MS;
         while (true) {
             List<String> activas = coordinador.regionesActivas();
-            if (tickDone.containsAll(activas)) {
+            if (tickDone.containsAll(activas) || terminadaPorMeteorito) {
                 return true;
             }
             long restante = limite - System.currentTimeMillis();

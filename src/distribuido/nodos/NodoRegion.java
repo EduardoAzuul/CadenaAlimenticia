@@ -148,6 +148,7 @@ public class NodoRegion extends Nodo {
                     log("Tasas de reproducción: " + region.getTasasReproduccion());
                 }
             }
+            case METEORITO -> log("¡Cayó un meteorito! Se termina la simulación");
             case FIN -> {
                 log("Fin de la simulación");
                 activo = false;

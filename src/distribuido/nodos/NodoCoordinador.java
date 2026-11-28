@@ -200,6 +200,12 @@ public class NodoCoordinador extends Nodo {
             case HEARTBEAT -> ultimoHeartbeat.put(m.getOrigen(), System.currentTimeMillis());
             case STATS -> monitor.recolectarEstadisticas(m);
             case TICK_DONE -> reloj.registrarTickDone(m.getOrigen(), m.getDia());
+            case TERMINAR -> {
+                if (reloj.terminarConMeteorito()) {
+                    log("¡Cae un meteorito! " + m.getOrigen() + " terminó la simulación en el día " + reloj.getDiaActual());
+                    difundir(new Mensaje(TipoMensaje.METEORITO, COORDINADOR, null, reloj.getDiaActual()));
+                }
+            }
             case MIGRATION_REQUEST -> {
                 if (!estaActiva(m.getDestino())) {
                     // El destino está caído: el coordinador contesta NACK por él.

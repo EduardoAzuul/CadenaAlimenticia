@@ -66,6 +66,7 @@ public final class ImagenesEspecie {
     // la imagen. Combi = a otra región de esta computadora; lancha = a otra computadora.
     public static BufferedImage combi(int ancho) { return vehiculo("Combi.png", ancho); }
     public static BufferedImage lancha(int ancho) { return vehiculo("Lancha.png", ancho); }
+    public static BufferedImage meteorito(int ancho) { return vehiculo("Meteorito.png", ancho); }
 
     private static BufferedImage vehiculo(String nombre, int ancho) {
         String clave = nombre + "@" + ancho;
