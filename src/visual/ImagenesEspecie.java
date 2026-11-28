@@ -62,18 +62,21 @@ public final class ImagenesEspecie {
         return icono;
     }
 
-    // La combi en la que se van los que migran (PNG con fondo transparente), de "ancho" px.
-    // null si no está la imagen.
-    public static BufferedImage combi(int ancho) {
-        String clave = "Combi.png@" + ancho;
+    // Vehículos de los que migran (PNG con fondo transparente), de "ancho" px; null si no está
+    // la imagen. Combi = a otra región de esta computadora; lancha = a otra computadora.
+    public static BufferedImage combi(int ancho) { return vehiculo("Combi.png", ancho); }
+    public static BufferedImage lancha(int ancho) { return vehiculo("Lancha.png", ancho); }
+
+    private static BufferedImage vehiculo(String nombre, int ancho) {
+        String clave = nombre + "@" + ancho;
         if (iconos.containsKey(clave)) {
             return iconos.get(clave);
         }
-        BufferedImage original = cargar("Combi.png");
-        BufferedImage combi = original == null ? null
+        BufferedImage original = cargar(nombre);
+        BufferedImage img = original == null ? null
                 : reducir(original, ancho, Math.max(1, ancho * original.getHeight() / original.getWidth()));
-        iconos.put(clave, combi);
-        return combi;
+        iconos.put(clave, img);
+        return img;
     }
 
     // El pasto y el descomponedor tienen fondo blanco: se ven enteros sobre un círculo blanco.

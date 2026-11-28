@@ -53,6 +53,8 @@ public class ProtocoloMigracion implements PuertaMigracion {
     private final Queue<Mensaje> llegadasPendientes = new ConcurrentLinkedQueue<>();
 
     private final Set<String> regionesCaidas = ConcurrentHashMap.newKeySet();
+    // Computadora (Respaldo.EQUIPO) del destino que aceptó cada migración, para saber si va lejos.
+    private final Map<String, String> equipoDeRespuesta = new ConcurrentHashMap<>();
 
     public ProtocoloMigracion(String idNodo, Region region, Consumer<Mensaje> enviar, IntSupplier dia) {
         this.idNodo = idNodo;
@@ -97,7 +99,9 @@ public class ProtocoloMigracion implements PuertaMigracion {
         }
 
         // Fase 2: el animal sale de aquí. Si lo cazaron mientras esperaba, se cancela.
-        if (!animal.salirDeRegion(destino)) {
+        String equipoDestino = equipoDeRespuesta.remove(idMigracion);
+        boolean otraComputadora = equipoDestino != null && !equipoDestino.equals(Respaldo.EQUIPO);
+        if (!animal.salirDeRegion(destino, otraComputadora)) {
             cancelar(idMigracion, destino);
             return false;
         }
@@ -105,7 +109,8 @@ public class ProtocoloMigracion implements PuertaMigracion {
                 .con("idMigracion", idMigracion)
                 .con("especie", especie.name())
                 .con("energia", animal.getEnergia())
-                .con("edad", animal.getEdad());
+                .con("edad", animal.getEdad())
+                .con("equipo", Respaldo.EQUIPO);
         enTransito.put(idMigracion, transferencia);
         enviar.accept(transferencia);
         return true;
@@ -114,6 +119,8 @@ public class ProtocoloMigracion implements PuertaMigracion {
     public void recibirRespuesta(Mensaje m, boolean aceptada) {
         CompletableFuture<Boolean> respuesta = respuestasPendientes.get(m.getTexto("idMigracion"));
         if (respuesta != null) {
+            String equipo = m.getTexto("equipo");
+            if (aceptada && equipo != null) equipoDeRespuesta.put(m.getTexto("idMigracion"), equipo);
             respuesta.complete(aceptada);
         }
     }
@@ -139,7 +146,8 @@ public class ProtocoloMigracion implements PuertaMigracion {
         }
         enviar.accept(new Mensaje(hayLugar ? TipoMensaje.MIGRATION_ACK : TipoMensaje.MIGRATION_NACK,
                 idNodo, m.getOrigen(), dia.getAsInt())
-                .con("idMigracion", m.getTexto("idMigracion")));
+                .con("idMigracion", m.getTexto("idMigracion"))
+                .con("equipo", Respaldo.EQUIPO));
     }
 
     public void recibirTransferencia(Mensaje m) {
@@ -168,8 +176,10 @@ public class ProtocoloMigracion implements PuertaMigracion {
             Agente agente = crearAgente(Especie.valueOf(m.getTexto("especie")),
                     m.getEntero("energia"), m.getEntero("edad"));
             region.agregarAgente(agente); // el lugar ya estaba reservado
+            String equipo = m.getTexto("equipo");
+            boolean deOtraComputadora = equipo != null && !equipo.equals(Respaldo.EQUIPO);
             region.registrarEvento(new EventoVisual(EventoVisual.Tipo.LLEGO, Region.especieDe(agente),
-                    agente.getId(), null, -1, 0));
+                    agente.getId(), null, -1, deOtraComputadora ? 1 : 0));
             n++;
             if (m.getOrigen().equals(idNodo)) {
                 region.getBitacora().registrar(dia.getAsInt(), agente + " regresó (su destino se cayó)");

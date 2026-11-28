@@ -69,7 +69,8 @@ public abstract class Animal extends Agente {
 
     // Fase 2 de la migración en el origen: el destino ya reservó lugar.
     // Usa el mismo lock que la caza para que no lo cacen y migre a la vez.
-    public boolean salirDeRegion(String destino) {
+    // otraComputadora: el destino corre en otra computadora (el panel lo dibuja en lancha).
+    public boolean salirDeRegion(String destino, boolean otraComputadora) {
         if (!lockEstado.tryLock()) {
             return false;
         }
@@ -80,7 +81,8 @@ public abstract class Animal extends Agente {
         } finally {
             lockEstado.unlock();
         }
-        region.registrarEvento(new EventoVisual(EventoVisual.Tipo.MIGRO, Region.especieDe(this), id, null, -1, 0));
+        region.registrarEvento(new EventoVisual(EventoVisual.Tipo.MIGRO, Region.especieDe(this), id, null, -1,
+                otraComputadora ? 1 : 0));
         salirSinMorir("migró a " + destino);
         return true;
     }
