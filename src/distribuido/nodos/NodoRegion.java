@@ -151,7 +151,7 @@ public class NodoRegion extends Nodo {
 
     public void enviarStats(int llegaron) {
         enviar(new Mensaje(TipoMensaje.STATS, id, COORDINADOR, tickActual)
-                .conPoblaciones(region.getContadores().foto())
+                .conPoblaciones(region.poblacionesVivas())
                 .con("biomasa", region.biomasaTotal())
                 .con("biomasaMax", region.biomasaMaxima())
                 .con("materiaMuerta", region.cadaveresTotales())
@@ -164,6 +164,7 @@ public class NodoRegion extends Nodo {
                 .conAgentes(region.fotoAgentes())
                 .conCadaveres(region.fotoCadaveres())
                 .conEventos(region.fotoEventos())
+                .conTabla(region.fotoTabla())
                 .con("llegaron", llegaron));
     }
 

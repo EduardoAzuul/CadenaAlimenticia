@@ -949,9 +949,9 @@ public class PanelEcosistema extends JPanel {
             return "Cadáveres: " + cadaveresContados + (cadaveresMax > 0 ? " / " + cadaveresMax : "");
         }
         if (i == ITEM_CAZADOS) {
-            long cazados = cadaveres == null ? 0
-                    : cadaveres.stream().filter(c -> c.causa() == CausaMuerte.CAZADO).count();
-            return "Cazados: " + cazados;
+            // Los que cazaron hoy: coincide con las filas "Cazado" de la tabla de agentes.
+            long cazados = eventos.stream().filter(e -> e.tipo() == EventoVisual.Tipo.CAZO).count();
+            return "Cazados hoy: " + cazados;
         }
         return "Nidos (crías): " + criasPorNido.getOrDefault(Especie.HERBIVORO, List.of()).size() + " herb. / "
                 + criasPorNido.getOrDefault(Especie.DEPREDADOR, List.of()).size() + " depred.";

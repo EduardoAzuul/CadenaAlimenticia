@@ -30,7 +30,7 @@ public class DemoRegion {
             region.meteorizarSuelo();
             region.germinarBancoDeSemillas();
             region.avanzarDia();
-            ventana.actualizar(region.getContadores().foto(), d);
+            ventana.actualizar(region.poblacionesVivas(), d);
             ventana.actualizarRecursos(region.biomasaTotal(), region.biomasaMaxima(),
                     region.getReservaNutrientes().tamano(), region.getReservaNutrientes().getCapacidad(),
                     region.cadaveresTotales(), region.getCapacidadCadaveres());
@@ -39,8 +39,9 @@ public class DemoRegion {
                     Especie.DEPREDADOR, region.getNidos(Especie.DEPREDADOR).stream().map(Nido::getCrias).toList()));
             ventana.actualizarDia(region.fotoAnimales(), region.fotoAgentes(), region.fotoCadaveres(),
                     region.fotoEventos(), pausaMs);
+            ventana.actualizarTabla(region.fotoTabla(), d);
             historial.registrar(region.getNombre(), d, new HistorialSimulacion.Muestra(
-                    region.getContadores().foto(), region.biomasaTotal(),
+                    region.poblacionesVivas(), region.biomasaTotal(),
                     region.getReservaNutrientes().tamano(), region.cadaveresTotales(), 0,
                     region.getNidos(Especie.HERBIVORO).stream().mapToInt(Nido::getCrias).sum()
                             + region.getNidos(Especie.DEPREDADOR).stream().mapToInt(Nido::getCrias).sum(),

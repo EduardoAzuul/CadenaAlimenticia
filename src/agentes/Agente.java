@@ -20,6 +20,8 @@ public abstract class Agente implements Runnable {
     protected final Region region;
     // De qué murió (null = sigue vivo o se fue migrando). Para dibujar su cadáver.
     private volatile CausaMuerte causaMuerte;
+    // Su hilo (lo asigna la región al arrancarlo), para ver su estado en la tabla del panel.
+    private volatile Thread hilo;
 
     protected Agente(Region region, int energiaInicial) {
         this(region, energiaInicial, 0);
@@ -151,6 +153,8 @@ public abstract class Agente implements Runnable {
     public int getEdad() { return edad; }
     public EstadoAgente getEstado() { return estado.get(); }
     public CausaMuerte getCausaMuerte() { return causaMuerte; }
+    public Thread getHilo() { return hilo; }
+    public void setHilo(Thread hilo) { this.hilo = hilo; }
 
     @Override
     public String toString() {

@@ -69,7 +69,7 @@ public class NodoPanel extends Nodo {
                 stats.getMuertes()));
         VentanaRegion ventana = ventanas.computeIfAbsent(region, nombre -> {
             VentanaRegion v = new VentanaRegion(nombre);
-            v.setLocation(40 + ventanas.size() * 520, 60);
+            v.setLocation(40 + ventanas.size() * 520, 40);
             v.mostrar();
             return v;
         });
@@ -81,6 +81,7 @@ public class NodoPanel extends Nodo {
         long pausaMs = stats.getMapa("pausaMs") instanceof Number n ? n.longValue() : PAUSA_DESCONOCIDA_MS;
         ventana.actualizarDia(stats.getAnimales(), stats.getAgentes(), stats.getCadaveres(),
                 stats.getEventos(), pausaMs);
+        ventana.actualizarTabla(stats.getTabla(), stats.getDia());
     }
 
     public void mostrar() {

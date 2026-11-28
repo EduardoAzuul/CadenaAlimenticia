@@ -9,6 +9,8 @@ import modelo.Actividad;
 import modelo.CausaMuerte;
 import modelo.Especie;
 import modelo.EventoVisual;
+import modelo.EstadoAgente;
+import modelo.FilaAgente;
 import modelo.VistaAgente;
 import modelo.VistaCadaver;
 import modelo.VistaAnimal;
@@ -125,6 +127,47 @@ public class Mensaje {
                             Actividad.valueOf(m.get("actividad").toString()),
                             ((Number) m.get("nido")).intValue()));
                 }
+            }
+        }
+        return resultado;
+    }
+
+    // Tabla de agentes del panel: una fila por individuo (vivos y los que salieron hoy).
+    public Mensaje conTabla(List<FilaAgente> filas) {
+        List<Object> lista = new ArrayList<>();
+        for (FilaAgente f : filas) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", f.id());
+            m.put("especie", f.especie().name());
+            m.put("estado", f.estado().name());
+            m.put("actividad", f.actividad() == null ? null : f.actividad().name());
+            m.put("energia", f.energia());
+            m.put("edad", f.edad());
+            m.put("biomasa", f.biomasa());
+            m.put("hilo", f.hilo());
+            m.put("causa", f.causa() == null ? null : f.causa().name());
+            lista.add(m);
+        }
+        return con("tabla", lista);
+    }
+
+    // null si el mensaje no trae la tabla (nodo con una versión anterior).
+    public List<FilaAgente> getTabla() {
+        if (!(datos.get("tabla") instanceof List<?> lista)) return null;
+        List<FilaAgente> resultado = new ArrayList<>();
+        for (Object o : lista) {
+            if (o instanceof Map<?, ?> m) {
+                Object act = m.get("actividad");
+                Object causa = m.get("causa");
+                resultado.add(new FilaAgente(((Number) m.get("id")).intValue(),
+                        Especie.valueOf(m.get("especie").toString()),
+                        EstadoAgente.valueOf(m.get("estado").toString()),
+                        act == null ? null : Actividad.valueOf(act.toString()),
+                        ((Number) m.get("energia")).intValue(),
+                        ((Number) m.get("edad")).intValue(),
+                        ((Number) m.get("biomasa")).intValue(),
+                        String.valueOf(m.get("hilo")),
+                        causa == null ? null : CausaMuerte.valueOf(causa.toString())));
             }
         }
         return resultado;

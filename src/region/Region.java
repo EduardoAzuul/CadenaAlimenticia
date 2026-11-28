@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.Phaser;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import agentes.Agente;
 import agentes.Animal;
@@ -18,6 +19,7 @@ import agentes.Planta;
 import modelo.CausaMuerte;
 import modelo.Especie;
 import modelo.EventoVisual;
+import modelo.FilaAgente;
 import modelo.TasasReproduccion;
 import modelo.VistaAgente;
 import modelo.VistaAnimal;
@@ -39,6 +41,8 @@ public class Region {
     public static final int BANCO_SEMILLAS_MAX_PLANTAS = 3;
     public static final int BANCO_SEMILLAS_MIN_NUTRIENTES = 10;
     public static final double BANCO_SEMILLAS_PROBABILIDAD = 0.5;
+    // Cuánto después de empezar el día se toma la foto del estado de los hilos.
+    public static final long MUESTREO_HILOS_MS = 2;
 
     private final String nombre;
     private final List<Agente> agentes = Collections.synchronizedList(new ArrayList<>());
@@ -67,6 +71,13 @@ public class Region {
     // Interacciones del día (quién comió/cazó/descompuso a quién, nacimientos, migraciones) para el panel.
     // La escriben los hilos de los agentes; se vacía entre días con fotoEventos().
     private final List<EventoVisual> eventosDelDia = Collections.synchronizedList(new ArrayList<>());
+    // Para la tabla de agentes: los que salieron hoy de la región (muertos, cazados, migrados)
+    // y el estado de cada hilo muestreado a mitad del día. Se vacían en fotoTabla().
+    private final List<Agente> bajasDelDia = Collections.synchronizedList(new ArrayList<>());
+    private final Map<Integer, Thread.State> hilosDelDia = new ConcurrentHashMap<>();
+    // Cazados/comidos que ya salieron en la tabla aunque su hilo los quite de la lista al día
+    // siguiente: así no aparecen dos veces. Solo lo usa fotoTabla() (entre días).
+    private final java.util.Set<Integer> bajasYaReportadas = new java.util.HashSet<>();
 
     // Barrera de días (TICK_DONE). La parte inicial (1) es la del Reloj.
     private final Phaser sincronizadorDia = new Phaser(1);
@@ -206,12 +217,14 @@ public class Region {
         contadores.incrementar(especieDe(agente));
         agente.alNacer();
         Thread hilo = new Thread(agente, agente.toString());
+        agente.setHilo(hilo);
         hilo.start();
     }
 
     // Lo llama el propio agente al morir, desde su hilo.
     public void eliminarAgente(Agente agente) {
         if (agentes.remove(agente)) {
+            bajasDelDia.add(agente);
             Especie especie = especieDe(agente);
             contadores.decrementar(especie);
             liberarEspacio(especie);
@@ -342,6 +355,7 @@ public class Region {
         madurarCadaveres();
         dia++;
         sincronizadorDia.arriveAndAwaitAdvance(); // inicio del día
+        muestrearHilos();
         sincronizadorDia.arriveAndAwaitAdvance(); // fin del día
     }
 
@@ -404,6 +418,66 @@ public class Region {
             foto.add(new VistaCadaver(a.getId(), especieDe(a), causa == null ? CausaMuerte.OTRA : causa));
         }
         return foto;
+    }
+
+    // Foto del estado de cada hilo mientras los agentes hacen su día (unos corren, otros
+    // esperan un búfer, un nido o un candado). Entre días todos estarían en WAITING (barrera).
+    private void muestrearHilos() {
+        hilosDelDia.clear();
+        try {
+            Thread.sleep(MUESTREO_HILOS_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        for (Agente a : getAgentes()) {
+            Thread h = a.getHilo();
+            if (h != null) hilosDelDia.put(a.getId(), h.getState());
+        }
+    }
+
+    // Una fila por agente vivo y por cada uno que salió hoy. Se llama entre días.
+    public List<FilaAgente> fotoTabla() {
+        List<Agente> bajas;
+        synchronized (bajasDelDia) {
+            bajas = new ArrayList<>(bajasDelDia);
+            bajasDelDia.clear();
+        }
+        List<FilaAgente> filas = new ArrayList<>();
+        for (Agente a : getAgentes()) {
+            if (a.estaVivo()) {
+                filas.add(filaDe(a));
+            } else if (bajasYaReportadas.add(a.getId())) {
+                filas.add(filaDe(a)); // cazado o comido hoy; su hilo lo quita de la lista mañana
+            }
+        }
+        for (Agente a : bajas) {
+            if (!bajasYaReportadas.remove(a.getId())) filas.add(filaDe(a));
+        }
+        return filas;
+    }
+
+    // Población para mostrar (panel, tabla, gráficas): solo los que siguen vivos. Los contadores
+    // internos también cuentan a los cazados/comidos hoy hasta que su hilo sale de la región.
+    public Map<Especie, Integer> poblacionesVivas() {
+        Map<Especie, Integer> foto = new EnumMap<>(Especie.class);
+        for (Especie e : Especie.values()) foto.put(e, 0);
+        for (Agente a : getAgentes()) {
+            if (a.estaVivo()) foto.merge(especieDe(a), 1, Integer::sum);
+        }
+        return foto;
+    }
+
+    private FilaAgente filaDe(Agente a) {
+        Thread h = a.getHilo();
+        Thread.State muestra = hilosDelDia.get(a.getId());
+        String textoHilo = h != null && !h.isAlive() ? Thread.State.TERMINATED.name() // ya salió
+                : muestra != null ? muestra.name()
+                : h != null ? h.getState().name() : "—"; // llegó después del muestreo
+        return new FilaAgente(a.getId(), especieDe(a), a.getEstado(),
+                a instanceof Animal animal ? animal.getActividad() : null,
+                a.getEnergia(), a.getEdad(),
+                a instanceof Planta p ? p.getBiomasa() : -1,
+                textoHilo, a.getCausaMuerte());
     }
 
     public void registrarEvento(EventoVisual evento) {

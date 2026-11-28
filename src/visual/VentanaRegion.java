@@ -6,13 +6,16 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import modelo.Especie;
 import modelo.EventoVisual;
+import modelo.FilaAgente;
 import modelo.VistaAgente;
 import modelo.VistaAnimal;
 import modelo.VistaCadaver;
 
-// Una ventana por región con su ecosistema.
+// Una ventana por región con su ecosistema (monitos), y otra aparte con su tabla de agentes.
 public class VentanaRegion extends JFrame {
     private final PanelEcosistema panel;
+    private final TablaAgentes tabla = new TablaAgentes();
+    private final JFrame ventanaTabla;
     private final String nombreRegion;
 
     public VentanaRegion(String nombreRegion) {
@@ -22,6 +25,11 @@ public class VentanaRegion extends JFrame {
         add(panel);
         pack();
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+
+        ventanaTabla = new JFrame("Agentes: " + nombreRegion);
+        ventanaTabla.add(tabla);
+        ventanaTabla.pack();
+        ventanaTabla.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 
     // Se puede llamar desde cualquier hilo.
@@ -33,6 +41,7 @@ public class VentanaRegion extends JFrame {
         SwingUtilities.invokeLater(() -> {
             panel.setPoblaciones(poblaciones);
             setTitle("Región: " + nombreRegion + " — Día " + dia);
+            ventanaTabla.setTitle("Agentes: " + nombreRegion + " — Día " + dia);
         });
     }
 
@@ -69,11 +78,27 @@ public class VentanaRegion extends JFrame {
         SwingUtilities.invokeLater(() -> panel.setDia(animales, agentes, cadaveres, eventos, pausaMs));
     }
 
-    public void marcarCaida() {
-        SwingUtilities.invokeLater(() -> setTitle("Región: " + nombreRegion + " — CAÍDA"));
+    // filas = null si el nodo no manda la tabla (versión anterior): se deja como estaba.
+    public void actualizarTabla(List<FilaAgente> filas, int dia) {
+        if (filas == null) return;
+        SwingUtilities.invokeLater(() -> tabla.setFilas(filas, dia));
     }
 
+    public void marcarCaida() {
+        SwingUtilities.invokeLater(() -> {
+            setTitle("Región: " + nombreRegion + " — CAÍDA");
+            ventanaTabla.setTitle("Agentes: " + nombreRegion + " — CAÍDA");
+        });
+    }
+
+    // La tabla se abre debajo de la ventana del ecosistema.
     public void mostrar() {
-        SwingUtilities.invokeLater(() -> setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            setVisible(true);
+            if (!ventanaTabla.isVisible()) {
+                ventanaTabla.setLocation(getX(), getY() + getHeight() + 8);
+                ventanaTabla.setVisible(true);
+            }
+        });
     }
 }
