@@ -148,7 +148,7 @@ public final class ImagenesEspecie {
 
     // Busca la carpeta Assets subiendo desde el directorio de trabajo y desde donde están
     // las clases compiladas (out/production/...). También se puede indicar con -Dassets=ruta.
-    private static File buscarCarpeta() {
+    public static File buscarCarpeta() {
         String propiedad = System.getProperty("assets");
         if (propiedad != null && new File(propiedad).isDirectory()) {
             return new File(propiedad);

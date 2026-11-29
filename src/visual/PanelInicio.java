@@ -8,6 +8,7 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ import javax.swing.JTextField;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
+import javax.swing.ImageIcon;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -41,6 +43,8 @@ import distribuido.nodos.ConfigRegion;
 import modelo.Especie;
 import modelo.TasasReproduccion;
 import region.Region;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 
 // Ventana de inicio: se configuran el sistema y las regiones, y se arranca la simulación.
 public class PanelInicio extends JFrame {
@@ -86,11 +90,11 @@ public class PanelInicio extends JFrame {
         contenido.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         contenido.add(crearTitulo(), BorderLayout.NORTH);
         contenido.add(crearCentro(), BorderLayout.CENTER);
-        contenido.add(crearBotones(), BorderLayout.SOUTH);
+        contenido.add(crearPie(), BorderLayout.SOUTH);
         setContentPane(contenido);
 
         pack();
-        setMinimumSize(new Dimension(1380, 480));
+        setMinimumSize(new Dimension(1380, 580));
         setLocationRelativeTo(null);
     }
 
@@ -229,6 +233,76 @@ public class PanelInicio extends JFrame {
                 (Integer) tasas.get(Especie.HERBIVORO).getValue(),
                 (Integer) tasas.get(Especie.DEPREDADOR).getValue(),
                 (Integer) tasas.get(Especie.DESCOMPONEDOR).getValue());
+    }
+
+    // Pie de ventana: información del proyecto y botón de inicio.
+    // Se agrupan en un único contenedor para que BorderLayout no sustituya uno por otro.
+    private JPanel crearPie() {
+        JPanel pie = new JPanel(new BorderLayout(12, 0));
+        pie.add(crearInformacion(), BorderLayout.CENTER);
+        pie.add(crearBotones(), BorderLayout.SOUTH);
+        return pie;
+    }
+
+    private JPanel crearInformacion() {
+        JPanel panel = new JPanel(new BorderLayout(14, 0));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder("Información del proyecto"),
+                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+
+        // Logo: se escala para que no determine el tamaño del panel.
+        BufferedImage img = null;
+        File carpeta = ImagenesEspecie.buscarCarpeta();
+        if (carpeta != null) {
+            try {
+                img = ImageIO.read(new File(carpeta, "logo.png"));
+            } catch (IOException e) {
+                System.err.println("No pude leer logo.png: " + e.getMessage());
+            }
+        }
+
+        if (img != null) {
+            ImageIcon original = new ImageIcon(img);
+            java.awt.Image escalada = original.getImage().getScaledInstance(
+                    76, 76, java.awt.Image.SCALE_SMOOTH);
+            JLabel logo = new JLabel(new ImageIcon(escalada));
+            logo.setPreferredSize(new Dimension(84, 80));
+            logo.setHorizontalAlignment(JLabel.CENTER);
+            panel.add(logo, BorderLayout.WEST);
+        }
+
+        String carrera = "Ingeniería en Sistemas y Gráficas Computacionales";
+        String integrantes = "José Eduardo Moreno Paredes  •  Jaime Rincón Burboa  •  "
+                + "José Pablo Soto Sánchez  •  Álvaro Samuel Velázquez Ramírez";
+        String profesor = "Dr. Juan Carlos López Pimentel";
+        String fecha = "30 / 11 / 2026";
+
+        JPanel datos = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.anchor = GridBagConstraints.WEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        c.insets = new Insets(2, 2, 2, 2);
+
+        JLabel etiquetaCarrera = new JLabel(carrera);
+        etiquetaCarrera.setFont(etiquetaCarrera.getFont().deriveFont(Font.BOLD, 13f));
+        c.gridy = 0;
+        datos.add(etiquetaCarrera, c);
+
+        JLabel etiquetaIntegrantes = new JLabel(
+                "<html><b>Integrantes:</b> " + integrantes + "</html>");
+        c.gridy = 1;
+        datos.add(etiquetaIntegrantes, c);
+
+        JLabel etiquetaProfesorFecha = new JLabel(
+                "<html><b>Profesor:</b> " + profesor
+                + " &nbsp;&nbsp;&nbsp; <b>Fecha:</b> " + fecha + "</html>");
+        c.gridy = 2;
+        datos.add(etiquetaProfesorFecha, c);
+
+        panel.add(datos, BorderLayout.CENTER);
+        return panel;
     }
 
     private static void agregarCampo(JPanel panel, GridBagConstraints c, int fila, String etiqueta,
