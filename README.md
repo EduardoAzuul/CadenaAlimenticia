@@ -1,5 +1,6 @@
 # Simulador distribuido de cadena alimenticia
 
+
 Proyecto final de **Fundamentos de Programación en Paralelo**. Es un ecosistema en Java
 donde **cada individuo corre en su propio hilo**, cada **región** es un nodo que se comunica
 por **TCP**, y la simulación se puede repartir entre **varias computadoras** (Windows y Linux).
